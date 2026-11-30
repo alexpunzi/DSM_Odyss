@@ -4,55 +4,106 @@
     ViewData["Title"] = "Destinos por país";
 }
 
-<div class="container py-2" style="max-width: 550px;">
-    <h2 class="h4 fw-semibold mb-3"><i class="bi bi-geo-alt me-2"></i>Destinos por país</h2>
+<div class="py-2">
 
-    <form asp-action="PorPais" method="get" class="card card-body border-0 shadow-sm rounded-3 mb-3">
-        <div class="row g-2 align-items-end">
-            <div class="col">
-                <label for="p_pais" class="form-label small fw-semibold mb-1">País</label>
-                <input id="p_pais" name="p_pais" type="text" class="form-control form-control-sm" value="@Model.Parametro" placeholder="Ej. España, Japón..." />
+    @* Barra superior con volver a consultas *@
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <a asp-controller="Home" asp-action="Consultas"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+                <i class="bi bi-chevron-left"></i>
+                <span>Consultas</span>
+            </a>
+            <div>
+                <span class="badge rounded-pill text-bg-light mb-1 px-3 py-1">Filtro de destinos</span>
+                <h1 class="h2 fw-bold mb-0"><i class="bi bi-geo-alt me-2"></i>Destinos por país</h1>
             </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">
-                    <i class="bi bi-search me-1"></i>Buscar
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Parametro))
+        {
+            <div class="small text-muted">
+                Resultados para <strong>@Model.Parametro</strong>: <strong>@Model.Resultados.Count()</strong>
+            </div>
+        }
+    </div>
+
+    @* Retícula de escritorio en dos columnas *@
+    <div class="row g-4 align-items-start">
+
+        @* Columna izquierda (4 cols): Panel de búsqueda *@
+        <div class="col-12 col-lg-4">
+            <form asp-action="PorPais" method="get" class="card p-4">
+                <h2 class="h5 fw-bold mb-2"><i class="bi bi-funnel me-2"></i>Filtrar búsqueda</h2>
+                <p class="small text-muted mb-3">Escribe el nombre de un país para consultar los destinos registrados.</p>
+
+                <div class="mb-3">
+                    <label for="p_pais" class="form-label small fw-semibold mb-1">País</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-globe-americas"></i></span>
+                        <input id="p_pais" name="p_pais" type="text" class="form-control"
+                               value="@Model.Parametro" placeholder="Ej. España, Japón..." />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary rounded-pill w-100">
+                    <i class="bi bi-search me-1"></i>Buscar destinos
                 </button>
-            </div>
+            </form>
         </div>
-    </form>
 
-    @if (string.IsNullOrWhiteSpace(Model.Parametro))
-    {
-        <div class="alert alert-light border text-muted text-center">Introduce un país para buscar destinos.</div>
-    }
-    else if (!Model.Resultados.Any())
-    {
-        <div class="alert alert-light border text-muted text-center">No se encontraron destinos para "@Model.Parametro".</div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>País</th>
-                        <th>Ciudad</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Resultados)
-                    {
-                        <tr>
-                            <td class="fw-semibold">@item.Pais</td>
-                            <td>@(string.IsNullOrWhiteSpace(item.Ciudad) ? "-" : item.Ciudad)</td>
-                            <td class="text-end">
-                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-dark rounded-pill">Ver</a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        @* Columna derecha (8 cols): Resultados *@
+        <div class="col-12 col-lg-8">
+            @if (string.IsNullOrWhiteSpace(Model.Parametro))
+            {
+                <div class="card p-5 text-center">
+                    <i class="bi bi-geo-alt display-4 text-muted mb-3"></i>
+                    <h2 class="h5 fw-bold mb-1">Introduce un país para buscar</h2>
+                    <p class="small text-muted mb-0">Usa el formulario lateral para filtrar los destinos disponibles.</p>
+                </div>
+            }
+            else if (!Model.Resultados.Any())
+            {
+                <div class="card p-5 text-center">
+                    <i class="bi bi-search display-4 text-muted mb-3"></i>
+                    <h2 class="h5 fw-bold mb-1">Sin resultados para "@Model.Parametro"</h2>
+                    <p class="small text-muted mb-0">Prueba con otro nombre de país o revisa la ortografía.</p>
+                </div>
+            }
+            else
+            {
+                <div class="card overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light" style="border-bottom: 1.5px solid #1a2526;">
+                                <tr class="small text-uppercase fw-bold">
+                                    <th scope="col" class="ps-4">País</th>
+                                    <th scope="col">Ciudad</th>
+                                    <th scope="col" class="text-end pe-4">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Resultados)
+                                {
+                                    <tr>
+                                        <td class="ps-4 fw-semibold">
+                                            <i class="bi bi-geo-alt-fill me-2" style="color: #fa855a;"></i>@item.Pais
+                                        </td>
+                                        <td>@(string.IsNullOrWhiteSpace(item.Ciudad) ? "-" : item.Ciudad)</td>
+                                        <td class="text-end pe-4">
+                                            <a asp-action="Details" asp-route-id="@item.Id"
+                                               class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                                                Ver detalle
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
         </div>
-    }
+
+    </div>
 </div>

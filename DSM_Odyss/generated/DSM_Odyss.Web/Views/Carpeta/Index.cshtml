@@ -4,33 +4,62 @@
     ViewData["Title"] = "Galería de recuerdos";
 }
 
-<style>
-    .tarjeta-enlace { color: inherit; text-decoration: none; transition: background .15s; }
-    .tarjeta-enlace:hover { background: #f8f9fa; }
-</style>
+<div class="py-2">
 
-<div class="container py-2" style="max-width: 550px;">
+    @* Fila 1: Botón volver arriba *@
+    <div class="mb-3">
+        <a asp-controller="Cliente" asp-action="Index"
+           class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3"
+           aria-label="Volver a mi perfil">
+            <i class="bi bi-chevron-left"></i>
+            <span>Mi perfil</span>
+        </a>
+    </div>
 
-    @* Cabecera sin pestañas: el botón de volver lleva a Mi perfil *@
-    @await Component.InvokeAsync("PerfilCabecera")
+    @* Fila 2: Título a la izquierda y contador a la derecha *@
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill text-bg-light mb-1 px-3 py-1">
+                <i class="bi bi-images me-1"></i>Recuerdos
+            </span>
+            <h1 class="h2 fw-bold mb-1">Galería de recuerdos</h1>
+            <p class="text-muted mb-0">Tus carpetas de viaje y las que otras personas han compartido contigo.</p>
+        </div>
 
-    <h2 class="h4 fw-semibold mb-1">Galería de recuerdos</h2>
-    <p class="text-muted small mb-3">Tus carpetas y las que otras personas han compartido contigo.</p>
+        <div class="text-muted small">
+            Total: <strong>@Model.Count()</strong> @(Model.Count() == 1 ? "carpeta" : "carpetas")
+        </div>
+    </div>
 
     @if (Model.Any())
     {
-        <div class="row row-cols-3 g-2">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
             @foreach (var item in Model)
             {
                 <div class="col">
                     <a asp-controller="Carpeta" asp-action="Details" asp-route-id="@item.Id"
-                       class="tarjeta-enlace d-block text-center rounded-3 p-1 h-100">
-                        <div class="d-flex align-items-center justify-content-center">
-                            <i class="bi bi-folder-fill text-warning" style="font-size: 3.5rem;"></i>
+                       class="card h-100 p-4 text-decoration-none text-reset d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-light p-3"
+                                     style="border: 1.5px solid #1a2526;">
+                                    <i class="bi bi-folder-fill fs-2" style="color: #fa855a;"></i>
+                                </div>
+                                <span class="badge rounded-pill text-bg-light px-3 py-2">
+                                    @item.TotalArchivos @(item.TotalArchivos == 1 ? "recuerdo" : "recuerdos")
+                                </span>
+                            </div>
+
+                            <h2 class="h5 fw-bold mb-1 text-truncate" title="@item.Nombre">@item.Nombre</h2>
+                            <div class="small text-muted text-truncate" title="@item.ViajeTitulo">
+                                <i class="bi bi-geo-alt me-1"></i>@item.ViajeTitulo
+                            </div>
                         </div>
-                        <div class="small fw-semibold text-truncate">@item.Nombre</div>
-                        <div class="text-muted text-truncate" style="font-size: .7rem;">@item.ViajeTitulo</div>
-                        <div class="text-muted" style="font-size: .7rem;">@item.TotalArchivos recuerdos</div>
+
+                        <div class="mt-4 pt-3 border-top d-flex align-items-center justify-content-between small fw-semibold">
+                            <span>Abrir carpeta</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
                     </a>
                 </div>
             }
@@ -38,10 +67,17 @@
     }
     else
     {
-        <div class="text-center text-muted py-5">
-            <i class="bi bi-folder2-open fs-1 d-block mb-2"></i>
-            <p class="mb-1">Todavía no tienes carpetas de viaje.</p>
-            <p class="small mb-0">Abre uno de tus viajes para crear su carpeta de recuerdos.</p>
+        <div class="card p-5 text-center">
+            <div class="mb-3">
+                <i class="bi bi-folder2-open display-4 text-muted"></i>
+            </div>
+            <h2 class="h4 fw-bold mb-2">Todavía no tienes carpetas de viaje</h2>
+            <p class="text-muted mb-4">Abre uno de tus viajes para crear su carpeta de recuerdos y empezar a subir fotos.</p>
+            <div>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary rounded-pill px-4">
+                    <i class="bi bi-compass me-1"></i>Ver mis viajes
+                </a>
+            </div>
         </div>
     }
 

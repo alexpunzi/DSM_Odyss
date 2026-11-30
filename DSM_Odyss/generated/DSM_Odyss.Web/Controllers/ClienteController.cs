@@ -33,10 +33,13 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Index()
     {
-    /*PROTECTED REGION ID(ClienteController_Index_GET_body) START*/
+    /*PROTECTED REGION ID(ClienteController_Index_GET_body) ENABLED START*/
+        if (int.TryParse(User.Identity?.Name, out var idConectado))
+        {
+            return RedirectToAction(nameof(Details), new { id = idConectado });
+        }
 
-        var entities = await _clienteService.LeerTodosClientesAsync();
-        return View(entities.Select(ClienteAssembler.ToViewModel).ToList());
+        return RedirectToAction("Index", "Home");
     /*PROTECTED REGION END*/
     }
 
@@ -77,7 +80,7 @@ public partial class ClienteController : Controller
                 })
                 .ToList(),
 
-                        // Reseñas RECIBIDAS: las que otros usuarios han dejado en mis viajes (las 3 últimas).
+            // Reseñas RECIBIDAS: las que otros usuarios han dejado en mis viajes (las 3 últimas).
             Resenas = entity.Viajes
                 .SelectMany(v => v.Resenas.Select(r => new { Viaje = v, Resena = r }))
                 .OrderByDescending(x => x.Resena.Fecha)

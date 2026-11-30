@@ -10,20 +10,24 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin="" />
 <style>
-    .destination-map-canvas { height: 260px; min-height: 220px; background: #fff; }
-    .country-map-legend-swatch { display: inline-block; width: 14px; height: 14px; background: #111; border: 1px solid #111; }
+    .destination-map-canvas { height: 300px; min-height: 240px; background: #fff; }
+    .country-map-legend-swatch { display: inline-block; width: 14px; height: 14px; background: #1a2526; border: 1px solid #1a2526; }
 </style>
 
-<div class="container py-2" style="max-width: 600px;">
+<div class="py-2">
 
-    @{ ViewData["TopBarActiva"] = "crear"; }
-    <partial name="_TopBar" />
+    @* Barra superior de regreso *@
+    <div class="mb-4">
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+            <i class="bi bi-chevron-left"></i>
+            <span>Volver al viaje</span>
+        </a>
+    </div>
 
-    <div class="mx-auto" style="max-width: 480px;">
-    @* Cabecera igual al mockup *@
-    <div class="mb-3">
-        <h1 class="h3 fw-bold mb-1" style="color: #1e293b;">Editar viaje</h1>
-        <p class="text-muted small mb-0">Modifica los datos de tu viaje y guarda los cambios</p>
+    @* Cabecera *@
+    <div class="mb-4">
+        <h1 class="h2 fw-bold mb-1">Editar viaje</h1>
+        <p class="text-muted mb-0">Modifica los datos de tu itinerario, destinos o actividades y guarda los cambios.</p>
     </div>
 
     <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
@@ -31,200 +35,234 @@
         <input type="hidden" asp-for="Id" />
         @if (!ViewData.ModelState.IsValid)
         {
-            <div asp-validation-summary="All" class="alert alert-danger py-2 small" role="alert"></div>
+            <div asp-validation-summary="All" class="alert alert-danger py-2 small mb-4" role="alert"></div>
         }
 
-        @* Contenedor principal con borde redondeado *@
-        <div class="card border shadow-sm mb-3" style="border-radius: 14px; border-color: #94a3b8 !important;">
-            <div class="card-body p-3 d-flex flex-column gap-3">
+        <div class="row g-4 align-items-start">
 
-                @* 1. Título del viaje *@
-                <div class="border rounded-3 px-3 py-2 d-flex align-items-center gap-2 bg-white">
-                    <i class="bi bi-pencil-fill text-dark"></i>
-                    <input asp-for="Titulo" class="form-control border-0 shadow-none p-0 small fw-medium"
-                           placeholder="Título del viaje" />
-                </div>
-                <span asp-validation-for="Titulo" class="text-danger small mt-n2"></span>
+            @* ===== COLUMNA IZQUIERDA (5 cols): Datos básicos, Fechas, Presupuesto y Configuración ===== *@
+            <div class="col-12 col-lg-5 d-flex flex-column gap-4">
 
-                @* 2. Elige las fechas globales del viaje *@
-                <div class="border rounded-3 bg-white overflow-hidden">
-                    <button type="button" class="btn w-100 d-flex align-items-center gap-2 px-3 py-2 text-start border-0 shadow-none"
-                            data-bs-toggle="collapse" data-bs-target="#collapseFechas" aria-expanded="false">
-                        <i class="bi bi-chevron-down small text-dark"></i>
-                        <i class="bi bi-calendar-event fs-5 text-dark"></i>
-                        <span id="label-fechas" class="small text-secondary fw-medium">Elige las fechas</span>
-                    </button>
-                    <div id="collapseFechas" class="collapse px-3 pb-3">
-                        <div class="row g-2 mb-2">
-                            <div class="col-6">
-                                <label asp-for="FechaInicio" class="form-label small text-muted mb-1">De:</label>
-                                <input asp-for="FechaInicio" id="input-fecha-inicio" type="date" class="form-control form-control-sm" />
-                                <span asp-validation-for="FechaInicio" class="text-danger small"></span>
-                            </div>
-                            <div class="col-6">
-                                <label asp-for="FechaFin" class="form-label small text-muted mb-1">Hasta:</label>
-                                <input asp-for="FechaFin" id="input-fecha-fin" type="date" class="form-control form-control-sm" />
-                                <span asp-validation-for="FechaFin" class="text-danger small"></span>
-                            </div>
+                @* 1. Título y Presupuesto *@
+                <div class="card p-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-pencil-square me-2"></i>Información general</h2>
+
+                    <div class="mb-3">
+                        <label asp-for="Titulo" class="form-label small fw-semibold mb-1">Título del viaje</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-pencil-fill"></i></span>
+                            <input asp-for="Titulo" class="form-control fw-medium" placeholder="Título del viaje" />
                         </div>
-
-                        <div class="border rounded p-2 bg-light" style="border-color: #cbd5e1 !important;">
-                            <div id="cal-mes-titulo" class="text-center fw-semibold small mb-1 text-dark"></div>
-                            <div class="d-grid text-center small fw-bold text-muted mb-1" style="grid-template-columns: repeat(7, 1fr);">
-                                <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
-                            </div>
-                            <div id="cal-grid" class="d-grid text-center small" style="grid-template-columns: repeat(7, 1fr); gap: 2px;"></div>
-                        </div>
+                        <span asp-validation-for="Titulo" class="text-danger small"></span>
                     </div>
-                </div>
 
-                @* 3. Destinos del viaje (1 o más ParadaDestino ordenadas) *@
-                <div class="border rounded-3 bg-white overflow-hidden">
-                    <button type="button" class="btn w-100 d-flex align-items-center gap-2 px-3 py-2 text-start border-0 shadow-none"
-                            data-bs-toggle="collapse" data-bs-target="#collapseDestinos" aria-expanded="true">
-                        <i class="bi bi-chevron-down small text-dark"></i>
-                        <i class="bi bi-geo-alt fs-5 text-dark"></i>
-                        <span id="label-destinos-resumen" class="small text-secondary fw-medium">Elige los destinos</span>
-                    </button>
-                    <div id="collapseDestinos" class="collapse show px-3 pb-3">
-                        <div id="destinos-container" class="d-flex flex-column gap-2">
-                            @for (int i = 0; i < Model.Destinos.Count; i++)
-                            {
-                                <div class="destino-card border rounded-3 p-2 bg-light position-relative">
-                                    <div class="d-flex align-items-center justify-content-between mb-2">
-                                        <span class="badge bg-dark text-white destino-orden-badge" style="font-size: 0.7rem;">
-                                            Destino #@(i + 1)
-                                        </span>
-                                        <button type="button" class="btn btn-link text-muted p-0 btn-del-destino @(Model.Destinos.Count == 1 ? "d-none" : "")" title="Eliminar destino">
-                                            <i class="bi bi-x-lg small"></i>
-                                        </button>
-                                    </div>
-
-                                    <input type="hidden" name="Destinos[@i].Orden" value="@(i + 1)" class="input-destino-orden" />
-
-                                    @* Selector rápido de catálogo existente (opcional) *@
-                                    @if (Model.DestinosCatalogoOptions.Any())
-                                    {
-                                        <div class="mb-2">
-                                            <select name="Destinos[@i].DestinoId" class="form-select form-select-sm select-destino-catalogo">
-                                                <option value="">-- Nuevo destino o elige del catálogo --</option>
-                                                @foreach (var opt in Model.DestinosCatalogoOptions)
-                                                {
-                                                    <option value="@opt.Value" selected="@(Model.Destinos[i].DestinoId?.ToString() == opt.Value)">@opt.Text</option>
-                                                }
-                                            </select>
-                                        </div>
-                                    }
-
-                                    <div class="row g-2 mb-2 campos-nuevo-destino @(Model.Destinos[i].DestinoId.HasValue ? "d-none" : "")">
-                                        <div class="col-6">
-                                            <input type="text" name="Destinos[@i].Ciudad" value="@Model.Destinos[i].Ciudad"
-                                                   class="form-control form-control-sm input-destino-ciudad"
-                                                   placeholder="Ciudad (ej. Roma)" />
-                                        </div>
-                                        <div class="col-6">
-                                            <input type="text" name="Destinos[@i].Pais" value="@Model.Destinos[i].Pais"
-                                                   class="form-control form-control-sm input-destino-pais"
-                                                   placeholder="País (ej. Italia)" />
-                                        </div>
-                                    </div>
-
-                                    <div class="row g-2">
-                                        <div class="col-6">
-                                            <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">Llegada:</label>
-                                            <input type="date" name="Destinos[@i].FechaLlegada"
-                                                   value="@Model.Destinos[i].FechaLlegada.ToString("yyyy-MM-dd")"
-                                                   class="form-control form-control-sm input-destino-llegada" />
-                                        </div>
-                                        <div class="col-6">
-                                            <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">Salida:</label>
-                                            <input type="date" name="Destinos[@i].FechaSalida"
-                                                   value="@Model.Destinos[i].FechaSalida.ToString("yyyy-MM-dd")"
-                                                   class="form-control form-control-sm input-destino-salida" />
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-                        </div>
-
-                        <div class="destination-map-widget mt-3" data-destination-map="trip-form" data-country-map-url="@Url.Content("~/data/world-countries.geojson")">
-                            <div class="small fw-semibold mb-2">Países del itinerario</div>
-                            <div class="destination-map-canvas rounded-3 border" role="application" aria-label="Mapa interactivo con los países del itinerario marcados"></div>
-                            <div class="d-flex align-items-center gap-2 small mt-2">
-                                <span class="country-map-legend-swatch" aria-hidden="true"></span>
-                                <span>Países seleccionados</span>
-                            </div>
-                            <p class="destination-map-status small text-muted mt-2 mb-0" aria-live="polite">Selecciona un país para marcarlo en el mapa.</p>
-                        </div>
-
-                        <div class="mt-2">
-                            <button type="button" id="btn-add-destino" class="btn btn-link text-dark text-decoration-none p-0 small fw-medium">
-                                <i class="bi bi-plus-circle me-1"></i> Añadir otro destino
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                @* 4. Presupuesto total *@
-                <div class="border rounded-3 bg-white overflow-hidden">
-                    <button type="button" class="btn w-100 d-flex align-items-center gap-2 px-3 py-2 text-start border-0 shadow-none"
-                            data-bs-toggle="collapse" data-bs-target="#collapsePresupuesto" aria-expanded="false">
-                        <i class="bi bi-chevron-down small text-dark"></i>
-                        <i class="bi bi-cash-stack fs-5 text-dark"></i>
-                        <span id="label-presupuesto" class="small text-secondary fw-medium">Presupuesto total</span>
-                    </button>
-                    <div id="collapsePresupuesto" class="collapse px-3 pb-3">
-                        <label asp-for="Presupuesto" class="form-label small text-muted mb-1">Presupuesto estimado</label>
-                        <div class="d-flex align-items-center gap-2">
+                    <div>
+                        <label asp-for="Presupuesto" class="form-label small fw-semibold mb-1">Presupuesto estimado</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-cash-stack"></i></span>
                             <input asp-for="Presupuesto" id="input-presupuesto" type="text" inputmode="decimal"
                                    asp-format="{0:G}" data-haria-number="true"
                                    data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator"
-                                   class="form-control form-control-sm text-center fw-semibold" placeholder="0" />
-                            <span class="border rounded-circle d-inline-flex align-items-center justify-content-center fw-bold text-dark"
-                                  style="width: 30px; height: 30px; flex-shrink: 0;">€</span>
+                                   class="form-control fw-semibold" placeholder="0" />
+                            <span class="input-group-text bg-white fw-bold">€</span>
                         </div>
+                        <div id="label-presupuesto" class="form-text small">Presupuesto total</div>
                         <span asp-validation-for="Presupuesto" class="text-danger small"></span>
                     </div>
                 </div>
 
-                @* 5. Actividades dinámicas *@
-                <div class="border rounded-3 p-3 bg-white">
-                    <div id="paradas-container" class="d-flex flex-column gap-3">
-                        @for (int i = 0; i < Model.Paradas.Count; i++)
+                @* 2. Fechas y Calendario visual *@
+                <div class="card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 fw-bold mb-0"><i class="bi bi-calendar-event me-2"></i>Fechas</h2>
+                        <span id="label-fechas" class="small text-muted fw-medium">Elige las fechas</span>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="FechaInicio" class="form-label small fw-semibold mb-1">De:</label>
+                            <input asp-for="FechaInicio" id="input-fecha-inicio" type="date" class="form-control form-control-sm" />
+                            <span asp-validation-for="FechaInicio" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="FechaFin" class="form-label small fw-semibold mb-1">Hasta:</label>
+                            <input asp-for="FechaFin" id="input-fecha-fin" type="date" class="form-control form-control-sm" />
+                            <span asp-validation-for="FechaFin" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light">
+                        <div id="cal-mes-titulo" class="text-center fw-bold small mb-2"></div>
+                        <div class="d-grid text-center small fw-bold text-muted mb-1" style="grid-template-columns: repeat(7, 1fr);">
+                            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+                        </div>
+                        <div id="cal-grid" class="d-grid text-center small" style="grid-template-columns: repeat(7, 1fr); gap: 3px;"></div>
+                    </div>
+                </div>
+
+                @* 3. Tipo, Estado y Visibilidad *@
+                <div class="card p-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-sliders me-2"></i>Opciones del itinerario</h2>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label asp-for="TipoViaje" class="form-label small fw-semibold mb-1">Tipo de viaje</label>
+                            <select asp-for="TipoViaje" asp-items="Html.GetEnumSelectList<DSM_Odyss.Domain.Enums.TipoViaje>()" class="form-select form-select-sm"></select>
+                            <span asp-validation-for="TipoViaje" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="Estado" class="form-label small fw-semibold mb-1">Estado</label>
+                            <select asp-for="Estado" asp-items="Html.GetEnumSelectList<DSM_Odyss.Domain.Enums.EstadoViaje>()" class="form-select form-select-sm"></select>
+                            <span asp-validation-for="Estado" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                        <div>
+                            <label asp-for="EsPublico" class="fw-semibold small mb-0 d-block">Viaje público</label>
+                            <span class="text-muted" style="font-size: 0.78rem;">Tu viaje será visible para el resto de la plataforma</span>
+                        </div>
+                        <div class="form-check form-switch m-0">
+                            <input asp-for="EsPublico" class="form-check-input" type="checkbox" role="switch"
+                                   style="width: 2.5em; height: 1.3em;" />
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            @* ===== COLUMNA DERECHA (7 cols): Destinos, Mapa y Actividades ===== *@
+            <div class="col-12 col-lg-7 d-flex flex-column gap-4">
+
+                @* 4. Destinos del viaje + Mapa *@
+                <div class="card p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h5 fw-bold mb-0"><i class="bi bi-geo-alt me-2"></i>Destinos del viaje</h2>
+                            <span id="label-destinos-resumen" class="small text-muted">Elige los destinos</span>
+                        </div>
+                        <button type="button" id="btn-add-destino" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                            <i class="bi bi-plus-circle me-1"></i> Añadir destino
+                        </button>
+                    </div>
+
+                    <div id="destinos-container" class="d-flex flex-column gap-3 mb-3">
+                        @for (int i = 0; i < Model.Destinos.Count; i++)
                         {
-                            <div class="parada-card border-bottom pb-2">
-                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                    <div class="d-flex align-items-center gap-2 flex-grow-1">
-                                        <i class="bi bi-bank fs-5 text-dark"></i>
-                                        <input type="text" name="Paradas[@i].Nombre" value="@Model.Paradas[i].Nombre"
-                                               class="form-control form-control-sm border-0 shadow-none px-1 fw-medium"
-                                               placeholder="Nombre de actividad o visita" />
-                                    </div>
-                                    <button type="button" class="btn btn-link text-muted p-0 btn-del-parada" title="Eliminar actividad">
-                                        <i class="bi bi-x-lg small"></i>
+                            <div class="destino-card p-3 bg-light position-relative">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge text-bg-dark destino-orden-badge" style="font-size: 0.75rem;">
+                                        Destino #@(i + 1)
+                                    </span>
+                                    <button type="button" class="btn btn-link text-danger p-0 btn-del-destino @(Model.Destinos.Count == 1 ? "d-none" : "")" title="Eliminar destino">
+                                        <i class="bi bi-x-lg"></i>
                                     </button>
                                 </div>
 
-                                <div class="d-flex align-items-center gap-1 flex-wrap">
-                                    <select name="Paradas[@i].Dia" class="form-select form-select-sm py-0 px-2 select-actividad-dia"
+                                <input type="hidden" name="Destinos[@i].Orden" value="@(i + 1)" class="input-destino-orden" />
+
+                                @if (Model.DestinosCatalogoOptions.Any())
+                                {
+                                    <div class="mb-2">
+                                        <select name="Destinos[@i].DestinoId" class="form-select form-select-sm select-destino-catalogo">
+                                            <option value="">-- Nuevo destino o elige del catálogo --</option>
+                                            @foreach (var opt in Model.DestinosCatalogoOptions)
+                                            {
+                                                <option value="@opt.Value" selected="@(Model.Destinos[i].DestinoId?.ToString() == opt.Value)">@opt.Text</option>
+                                            }
+                                        </select>
+                                    </div>
+                                }
+
+                                <div class="row g-2 mb-2 campos-nuevo-destino @(Model.Destinos[i].DestinoId.HasValue ? "d-none" : "")">
+                                    <div class="col-6">
+                                        <input type="text" name="Destinos[@i].Ciudad" value="@Model.Destinos[i].Ciudad"
+                                               class="form-control form-control-sm input-destino-ciudad"
+                                               placeholder="Ciudad (ej. Roma)" />
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="text" name="Destinos[@i].Pais" value="@Model.Destinos[i].Pais"
+                                               class="form-control form-control-sm input-destino-pais"
+                                               placeholder="País (ej. Italia)" />
+                                    </div>
+                                </div>
+
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label mb-1 text-muted small">Llegada:</label>
+                                        <input type="date" name="Destinos[@i].FechaLlegada"
+                                               value="@Model.Destinos[i].FechaLlegada.ToString("yyyy-MM-dd")"
+                                               class="form-control form-control-sm input-destino-llegada" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label mb-1 text-muted small">Salida:</label>
+                                        <input type="date" name="Destinos[@i].FechaSalida"
+                                               value="@Model.Destinos[i].FechaSalida.ToString("yyyy-MM-dd")"
+                                               class="form-control form-control-sm input-destino-salida" />
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="destination-map-widget mt-2" data-destination-map="trip-form" data-country-map-url="@Url.Content("~/data/world-countries.geojson")">
+                        <div class="small fw-semibold mb-2">Países del itinerario</div>
+                        <div class="destination-map-canvas rounded-3 border" role="application" aria-label="Mapa interactivo con los países del itinerario marcados"></div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                            <div class="d-flex align-items-center gap-2 small">
+                                <span class="country-map-legend-swatch" aria-hidden="true"></span>
+                                <span>Países seleccionados</span>
+                            </div>
+                            <p class="destination-map-status small text-muted mb-0" aria-live="polite">Selecciona un país para marcarlo en el mapa.</p>
+                        </div>
+                    </div>
+                </div>
+
+                @* 5. Actividades dinámicas *@
+                <div class="card p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h5 fw-bold mb-0"><i class="bi bi-list-check me-2"></i>Actividades y paradas</h2>
+                        <button type="button" id="btn-add-parada" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                            <i class="bi bi-plus-circle me-1"></i> Añadir actividad
+                        </button>
+                    </div>
+
+                    <div id="paradas-container" class="d-flex flex-column gap-3">
+                        @for (int i = 0; i < Model.Paradas.Count; i++)
+                        {
+                            <div class="parada-card p-3 bg-light">
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                    <div class="d-flex align-items-center gap-2 flex-grow-1">
+                                        <i class="bi bi-bank fs-5"></i>
+                                        <input type="text" name="Paradas[@i].Nombre" value="@Model.Paradas[i].Nombre"
+                                               class="form-control form-control-sm fw-medium"
+                                               placeholder="Nombre de actividad o visita" />
+                                    </div>
+                                    <button type="button" class="btn btn-link text-danger p-0 btn-del-parada" title="Eliminar actividad">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <select name="Paradas[@i].Dia" class="form-select form-select-sm select-actividad-dia"
                                             data-selected="@Model.Paradas[i].Dia"
-                                            style="width: auto; font-size: 0.78rem; border-radius: 6px;">
+                                            style="width: auto; font-size: 0.8rem;">
                                         <option value="1">1º Día</option>
                                     </select>
 
-                                    <select name="Paradas[@i].DestinoIndex" class="form-select form-select-sm py-0 px-2 select-actividad-destino"
+                                    <select name="Paradas[@i].DestinoIndex" class="form-select form-select-sm select-actividad-destino"
                                             data-selected="@Model.Paradas[i].DestinoIndex"
-                                            style="width: auto; max-width: 140px; font-size: 0.78rem; border-radius: 6px;">
+                                            style="width: auto; max-width: 180px; font-size: 0.8rem;">
                                         <option value="">General</option>
                                     </select>
 
-                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1 btn-toggle-extra"
-                                            data-target="horario-@i" style="font-size: 0.78rem; border-radius: 6px;">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 btn-toggle-extra"
+                                            data-target="horario-@i" style="font-size: 0.8rem;">
                                         <i class="bi bi-clock"></i> Horario
                                     </button>
 
-                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1 btn-toggle-extra"
-                                            data-target="detalles-@i" style="font-size: 0.78rem; border-radius: 6px;">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 btn-toggle-extra"
+                                            data-target="detalles-@i" style="font-size: 0.8rem;">
                                         <i class="bi bi-pencil-square"></i> Detalles
                                     </button>
                                 </div>
@@ -240,56 +278,19 @@
                             </div>
                         }
                     </div>
-
-                    <div class="mt-2">
-                        <button type="button" id="btn-add-parada" class="btn btn-link text-muted text-decoration-none p-0 small">
-                            <i class="bi bi-plus me-1"></i> Añadir actividad
-                        </button>
-                    </div>
                 </div>
 
-                @* Opciones adicionales del modelo *@
-                <details class="small text-muted">
-                    <summary>Opciones adicionales (Tipo y Estado)</summary>
-                    <div class="pt-2 d-flex flex-column gap-2">
-                        <div>
-                            <label asp-for="TipoViaje" class="form-label mb-1">Tipo de viaje</label>
-                            <select asp-for="TipoViaje" asp-items="Html.GetEnumSelectList<DSM_Odyss.Domain.Enums.TipoViaje>()" class="form-select form-select-sm"></select>
-                            <span asp-validation-for="TipoViaje" class="text-danger"></span>
-                        </div>
-                        <div>
-                            <label asp-for="Estado" class="form-label mb-1">Estado del viaje</label>
-                            <select asp-for="Estado" asp-items="Html.GetEnumSelectList<DSM_Odyss.Domain.Enums.EstadoViaje>()" class="form-select form-select-sm"></select>
-                            <span asp-validation-for="Estado" class="text-danger"></span>
-                        </div>
-                    </div>
-                </details>
-
-                @* 6. Switch Viaje público *@
-                <div class="d-flex align-items-center justify-content-between pt-1">
-                    <div>
-                        <label asp-for="EsPublico" class="fw-semibold small text-dark mb-0">Viaje público</label>
-                        <div class="text-muted" style="font-size: 0.72rem;">Tu viaje será visible para el resto de la plataforma</div>
-                    </div>
-                    <div class="form-check form-switch m-0">
-                        <input asp-for="EsPublico" class="form-check-input" type="checkbox" role="switch"
-                               style="width: 2.5em; height: 1.3em;" />
-                    </div>
+                @* Botones finales alineados a la derecha *@
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-dark rounded-pill px-4">Cancelar</a>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">
+                        Guardar cambios
+                    </button>
                 </div>
 
             </div>
         </div>
-
-        @* Botones inferiores: Cancelar y Crear *@
-        <div class="d-flex justify-content-center gap-2">
-            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-dark btn-sm px-4 py-1" style="border-radius: 6px;">Cancelar</a>
-            <button type="submit" class="btn btn-secondary btn-sm px-4 py-1 fw-medium"
-                    style="background-color: #cbd5e1; border-color: #64748b; color: #1e293b; border-radius: 6px;">
-                Guardar cambios
-            </button>
-        </div>
     </form>
-    </div>
 </div>
 
 @* Plantilla oculta de opciones del catálogo para clonar nuevos destinos en JS *@
@@ -324,7 +325,6 @@
 
             const paradasContainer = document.getElementById("paradas-container");
             const btnAddParada = document.getElementById("btn-add-parada");
-            // Contador independiente para los ids de Horario/Detalles (nunca se reutiliza tras borrar)
             let paradaSeq = paradasContainer.querySelectorAll(".parada-card").length;
 
             // 1. Presupuesto dinámico
@@ -349,7 +349,7 @@
 
                 document.querySelectorAll(".select-actividad-dia").forEach(select => {
                     const valorPrevio = select.dataset.selected || select.value || "1";
-                    delete select.dataset.selected; // el día guardado solo se usa al cargar la página
+                    delete select.dataset.selected;
                     select.innerHTML = "";
                     for (let d = 1; d <= totalDias; d++) {
                         const opt = document.createElement("option");
@@ -389,7 +389,7 @@
                     cell.textContent = day;
                     cell.className = "py-1 rounded";
                     if (current >= d1 && current <= d2) {
-                        cell.style.backgroundColor = "#cbd5e1";
+                        cell.style.backgroundColor = "#ffde97";
                         cell.classList.add("fw-bold", "text-dark");
                     }
                     calGrid.appendChild(cell);
@@ -413,7 +413,6 @@
                     const delBtn = card.querySelector(".btn-del-destino");
                     if (delBtn) delBtn.classList.toggle("d-none", cards.length === 1);
 
-                    // Reindexar atributos name para MVC Model Binding
                     const selCat = card.querySelector(".select-destino-catalogo");
                     if (selCat) selCat.name = `Destinos[${idx}].DestinoId`;
                     card.querySelector(".input-destino-ciudad").name = `Destinos[${idx}].Ciudad`;
@@ -436,7 +435,6 @@
                     ? validos.join(" → ")
                     : `Elige los destinos (${cards.length})`;
 
-                // Actualizar desplegable de destino en cada actividad
                 document.querySelectorAll(".select-actividad-destino").forEach(select => {
                     const prev = select.value !== "" ? select.value : (select.dataset.selected ?? "");
                     select.innerHTML = `<option value="">General</option>`;
@@ -447,7 +445,7 @@
                         if (String(idx) === String(prev)) opt.selected = true;
                         select.appendChild(opt);
                     });
-                    delete select.dataset.selected; // el destino guardado solo se usa al cargar la página
+                    delete select.dataset.selected;
                 });
             }
 
@@ -478,12 +476,12 @@
                     : "";
 
                 const card = document.createElement("div");
-                card.className = "destino-card border rounded-3 p-2 bg-light position-relative";
+                card.className = "destino-card p-3 bg-light position-relative";
                 card.innerHTML = `
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="badge bg-dark text-white destino-orden-badge" style="font-size: 0.7rem;">Destino #${idx + 1}</span>
-                        <button type="button" class="btn btn-link text-muted p-0 btn-del-destino" title="Eliminar destino">
-                            <i class="bi bi-x-lg small"></i>
+                        <span class="badge text-bg-dark destino-orden-badge" style="font-size: 0.75rem;">Destino #${idx + 1}</span>
+                        <button type="button" class="btn btn-link text-danger p-0 btn-del-destino" title="Eliminar destino">
+                            <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
                     <input type="hidden" name="Destinos[${idx}].Orden" value="${idx + 1}" class="input-destino-orden" />
@@ -498,11 +496,11 @@
                     </div>
                     <div class="row g-2">
                         <div class="col-6">
-                            <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">Llegada:</label>
+                            <label class="form-label mb-1 text-muted small">Llegada:</label>
                             <input type="date" name="Destinos[${idx}].FechaLlegada" value="${fInicio.value}" class="form-control form-control-sm input-destino-llegada" />
                         </div>
                         <div class="col-6">
-                            <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">Salida:</label>
+                            <label class="form-label mb-1 text-muted small">Salida:</label>
                             <input type="date" name="Destinos[${idx}].FechaSalida" value="${fFin.value}" class="form-control form-control-sm input-destino-salida" />
                         </div>
                     </div>
@@ -532,33 +530,33 @@
             });
 
             btnAddParada?.addEventListener("click", function () {
-                const idx = paradasContainer.querySelectorAll(".parada-card").length; // solo para name=
-                const seq = paradaSeq++;                                              // solo para id=
+                const idx = paradasContainer.querySelectorAll(".parada-card").length;
+                const seq = paradaSeq++;
                 const card = document.createElement("div");
-                card.className = "parada-card border-bottom pb-2";
+                card.className = "parada-card p-3 bg-light";
                 card.innerHTML = `
                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                         <div class="d-flex align-items-center gap-2 flex-grow-1">
-                            <i class="bi bi-bank fs-5 text-dark"></i>
+                            <i class="bi bi-bank fs-5"></i>
                             <input type="text" name="Paradas[${idx}].Nombre"
-                                   class="form-control form-control-sm border-0 shadow-none px-1 fw-medium"
+                                   class="form-control form-control-sm fw-medium"
                                    placeholder="Nombre de actividad o visita" />
                         </div>
-                        <button type="button" class="btn btn-link text-muted p-0 btn-del-parada" title="Eliminar actividad">
-                            <i class="bi bi-x-lg small"></i>
+                        <button type="button" class="btn btn-link text-danger p-0 btn-del-parada" title="Eliminar actividad">
+                            <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
-                    <div class="d-flex align-items-center gap-1 flex-wrap">
-                        <select name="Paradas[${idx}].Dia" class="form-select form-select-sm py-0 px-2 select-actividad-dia"
-                                style="width: auto; font-size: 0.78rem; border-radius: 6px;"></select>
-                        <select name="Paradas[${idx}].DestinoIndex" class="form-select form-select-sm py-0 px-2 select-actividad-destino"
-                                style="width: auto; max-width: 140px; font-size: 0.78rem; border-radius: 6px;"></select>
-                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1 btn-toggle-extra"
-                                data-target="horario-${seq}" style="font-size: 0.78rem; border-radius: 6px;">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <select name="Paradas[${idx}].Dia" class="form-select form-select-sm select-actividad-dia"
+                                style="width: auto; font-size: 0.8rem;"></select>
+                        <select name="Paradas[${idx}].DestinoIndex" class="form-select form-select-sm select-actividad-destino"
+                                style="width: auto; max-width: 180px; font-size: 0.8rem;"></select>
+                        <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 btn-toggle-extra"
+                                data-target="horario-${seq}" style="font-size: 0.8rem;">
                             <i class="bi bi-clock"></i> Horario
                         </button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 d-inline-flex align-items-center gap-1 btn-toggle-extra"
-                                data-target="detalles-${seq}" style="font-size: 0.78rem; border-radius: 6px;">
+                        <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 btn-toggle-extra"
+                                data-target="detalles-${seq}" style="font-size: 0.8rem;">
                             <i class="bi bi-pencil-square"></i> Detalles
                         </button>
                     </div>
@@ -576,7 +574,7 @@
             });
 
             // Inicializar estado al cargar
-            inputPresupuesto?.dispatchEvent(new Event("input")); // muestra el presupuesto guardado en la cabecera
+            inputPresupuesto?.dispatchEvent(new Event("input"));
             renderCalendario();
             sincronizarDestinos();
         });

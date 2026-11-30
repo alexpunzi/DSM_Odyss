@@ -22,7 +22,6 @@
         _ => "Sin tipo"
     };
 
-    // A dónde vuelve la flecha: el autor, a su perfil o a sus viajes privados; los demás, a la Home.
     var volverController = Model.EsPropietario ? (Model.EsPublico ? "Cliente" : "Viaje") : (Model.EsPublico ? "Home" : "Viaje");
     var volverAction = Model.EsPropietario ? (Model.EsPublico ? "Details" : "Index") : "Index";
 }
@@ -31,14 +30,18 @@
 
 <style>
     .viaje-hero {
-        height: 190px; border-radius: 14px; overflow: hidden;
-        background: #f1f3f5; color: #adb5bd;
-        display: flex; align-items: center; justify-content: center;
+        height: 300px;
+        border-radius: 14px;
+        border: 1.5px solid #1a2526;
+        overflow: hidden;
+        background: #fff;
+        color: #adb5bd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
     .viaje-hero img { width: 100%; height: 100%; object-fit: cover; }
-    .viaje-seccion { border: 1px solid #dee2e6; border-radius: 14px; background: #fff; }
-    .viaje-dato { background: #f8f9fa; border-radius: 10px; }
-    .linea-destino { border-left: 2px solid #dee2e6; margin-left: .55rem; padding-left: 1rem; }
+    .linea-destino { border-left: 2px solid #1a2526; margin-left: .65rem; padding-left: 1rem; }
     .estrellas-input { display: inline-flex; flex-direction: row-reverse; gap: .15rem; }
     .estrellas-input input { position: absolute; opacity: 0; width: 0; height: 0; }
     .estrellas-input label { font-size: 1.7rem; color: #dee2e6; cursor: pointer; line-height: 1; }
@@ -47,12 +50,14 @@
     .estrellas-input label:hover ~ label { color: #ffc107; }
 </style>
 
-<div class="container py-2" style="max-width: 550px;">
+<div class="py-2">
 
-    @* ===== Barra superior: volver · (editar · borrar si es tuyo) ===== *@
-    <div class="d-flex align-items-center gap-2 mb-3">
-        <a asp-controller="@volverController" asp-action="@volverAction" class="btn btn-outline-secondary rounded-circle p-2" title="Volver">
-            <i class="bi bi-chevron-left fs-5"></i>
+    @* ===== Barra superior: volver · (resumen · compartir · editar · borrar si es tuyo) ===== *@
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+        <a asp-controller="@volverController" asp-action="@volverAction"
+           class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3" title="Volver">
+            <i class="bi bi-chevron-left"></i>
+            <span>Volver</span>
         </a>
         <div class="flex-grow-1"></div>
         <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalResumenViaje">
@@ -60,351 +65,364 @@
         </button>
         @if (Model.EsPropietario)
         {
-            <a asp-controller="Viaje" asp-action="Compartir" asp-route-id="@Model.Id" class="btn btn-outline-secondary rounded-circle p-2" title="Compartir viaje">
-                <i class="bi bi-share fs-5"></i>
+            <a asp-controller="Viaje" asp-action="Compartir" asp-route-id="@Model.Id" class="btn btn-outline-dark btn-sm rounded-pill px-3" title="Compartir viaje">
+                <i class="bi bi-share me-1"></i>Compartir
             </a>
-            <a asp-controller="Viaje" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary rounded-circle p-2" title="Editar viaje">
-                <i class="bi bi-pencil fs-5"></i>
+            <a asp-controller="Viaje" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3" title="Editar viaje">
+                <i class="bi bi-pencil me-1"></i>Editar
             </a>
-            <button type="button" class="btn btn-outline-danger rounded-circle p-2" title="Borrar viaje"
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" title="Borrar viaje"
                     data-bs-toggle="modal" data-bs-target="#modalBorrarViaje">
-                <i class="bi bi-trash fs-5"></i>
+                <i class="bi bi-trash me-1"></i>Borrar
             </button>
         }
     </div>
 
     @if (TempData["ViajeError"] is string errorViaje)
     {
-        <div class="alert alert-danger py-2 small">@errorViaje</div>
+        <div class="alert alert-danger py-2 small mb-4">@errorViaje</div>
     }
     @if (TempData["ViajeOk"] is string okViaje)
     {
-        <div class="alert alert-success py-2 small">@okViaje</div>
+        <div class="alert alert-success py-2 small mb-4">@okViaje</div>
     }
 
     @* ===== Portada: collage si existe (solo el autor), si no, imagen genérica ===== *@
-    <div class="viaje-hero mb-3">
+    <div class="viaje-hero mb-4">
         @if (Model.EsPropietario && !string.IsNullOrWhiteSpace(Model.CollageUrl))
         {
             <img src="@Model.CollageUrl" alt="Collage de @Model.Titulo" />
         }
         else
         {
-            <i class="bi bi-image" style="font-size: 3.5rem;"></i>
+            <i class="bi bi-image" style="font-size: 4rem;"></i>
         }
     </div>
 
-    @* ===== Título, autor y etiquetas ===== *@
-    <h1 class="h3 fw-bold mb-1" style="color: #1e293b;">@Model.Titulo</h1>
-    @if (!Model.EsPropietario)
-    {
-        <div class="text-muted small mb-2">por <span class="fw-semibold">@@@Model.AutorUsername</span></div>
-    }
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        @if (Model.EsPropietario)
-        {
-            <span class="badge rounded-pill text-bg-light border">
-                <i class="bi @(Model.EsPublico ? "bi-globe" : "bi-lock") me-1"></i>@(Model.EsPublico ? "Público" : "Privado")
-            </span>
-        }
-        <span class="badge rounded-pill text-bg-light border"><i class="bi bi-flag me-1"></i>@TextoEstado(Model.Estado)</span>
-        <span class="badge rounded-pill text-bg-light border"><i class="bi bi-tag me-1"></i>@TextoTipo(Model.TipoViaje)</span>
-    </div>
-
-    @* ===== Datos rápidos: fechas · duración · presupuesto ===== *@
-    <div class="row g-2 mb-3 text-center">
-        <div class="col-5">
-            <div class="viaje-dato p-2 h-100">
-                <i class="bi bi-calendar-event"></i>
-                <div class="small fw-semibold">@Model.FechaInicio.ToString("dd/MM/yy") – @Model.FechaFin.ToString("dd/MM/yy")</div>
+    @* ===== Cabecera del viaje: Título a la izquierda, datos clave a la derecha ===== *@
+    <div class="row g-4 align-items-center mb-4">
+        <div class="col-12 col-lg-7">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                @if (Model.EsPropietario)
+                {
+                    <span class="badge rounded-pill text-bg-light px-3 py-2">
+                        <i class="bi @(Model.EsPublico ? "bi-globe" : "bi-lock") me-1"></i>@(Model.EsPublico ? "Público" : "Privado")
+                    </span>
+                }
+                <span class="badge rounded-pill text-bg-light px-3 py-2"><i class="bi bi-flag me-1"></i>@TextoEstado(Model.Estado)</span>
+                <span class="badge rounded-pill text-bg-light px-3 py-2"><i class="bi bi-tag me-1"></i>@TextoTipo(Model.TipoViaje)</span>
             </div>
-        </div>
-        <div class="col-3">
-            <div class="viaje-dato p-2 h-100">
-                <i class="bi bi-hourglass-split"></i>
-                <div class="small fw-semibold">@dias @(dias == 1 ? "día" : "días")</div>
-            </div>
-        </div>
-        <div class="col-4">
-            <div class="viaje-dato p-2 h-100">
-                <i class="bi bi-cash-stack"></i>
-                <div class="small fw-semibold">@Model.Presupuesto.ToString("0.##") €</div>
-            </div>
-        </div>
-    </div>
-
-    @* ===== Gestionar viaje (solo el autor): operaciones custom y customTransaction ===== *@
-    @if (Model.EsPropietario)
-    {
-        <section class="viaje-seccion p-3 mb-3">
-            <h2 class="h6 fw-semibold mb-3"><i class="bi bi-sliders me-1"></i> Gestionar viaje</h2>
-
-            <div class="d-flex flex-wrap gap-2 align-items-center">
-                @* publicarItinerario *@
-                <form asp-controller="Viaje" asp-action="PublicarItinerario" asp-route-id="@Model.Id" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="esPublico" value="@(Model.EsPublico ? "false" : "true")" />
-                    <button type="submit" class="btn btn-outline-dark btn-sm rounded-pill px-3">
-                        <i class="bi @(Model.EsPublico ? "bi-lock" : "bi-globe") me-1"></i>@(Model.EsPublico ? "Hacer privado" : "Hacer público")
-                    </button>
-                </form>
-
-                @* cambiarEstadoViaje *@
-                <form asp-controller="Viaje" asp-action="CambiarEstadoViaje" asp-route-id="@Model.Id" method="post" class="d-flex align-items-center gap-1">
-                    @Html.AntiForgeryToken()
-                    <label for="nuevoEstado" class="visually-hidden">Estado del viaje</label>
-                    <select id="nuevoEstado" name="nuevoEstado" class="form-select form-select-sm rounded-pill" style="width: auto;" onchange="this.form.submit()">
-                        @foreach (var estado in Enum.GetValues<EstadoViaje>())
-                        {
-                            <option value="@estado" selected="@(Model.Estado == estado)">@TextoEstado(estado)</option>
-                        }
-                    </select>
-                </form>
-
-                @* duplicarItinerario (customTransaction) *@
-                <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalDuplicarViaje">
-                    <i class="bi bi-copy me-1"></i>Duplicar viaje
-                </button>
-            </div>
-        </section>
-    }
-
-    @* ===== Destinos ===== *@
-    @if (Model.Destinos.Any())
-    {
-        <section class="viaje-seccion p-3 mb-3">
-            <h2 class="h6 fw-semibold mb-3"><i class="bi bi-geo-alt me-1"></i> Destinos</h2>
-            @foreach (var dest in Model.Destinos.OrderBy(d => d.Orden))
+            <h1 class="h2 fw-bold mb-1">@Model.Titulo</h1>
+            @if (!Model.EsPropietario)
             {
-                <div class="d-flex gap-2">
-                    <span class="badge rounded-circle bg-dark d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 1.3rem; height: 1.3rem; font-size: .7rem;">@dest.Orden</span>
-                    <div class="small fw-semibold">
-                        @(!string.IsNullOrWhiteSpace(dest.Ciudad) ? dest.Ciudad : "Destino")
-                        @if (!string.IsNullOrWhiteSpace(dest.Pais))
-                        {
-                            <span class="text-muted fw-normal">· @dest.Pais</span>
-                        }
+                <div class="text-muted small">por <span class="fw-semibold">@@@Model.AutorUsername</span></div>
+            }
+        </div>
+
+        <div class="col-12 col-lg-5">
+            <div class="row g-2 text-center">
+                <div class="col-5">
+                    <div class="card p-3 h-100">
+                        <i class="bi bi-calendar-event fs-5" style="color: #fa855a;"></i>
+                        <div class="small fw-semibold mt-1">@Model.FechaInicio.ToString("dd/MM/yy") – @Model.FechaFin.ToString("dd/MM/yy")</div>
                     </div>
                 </div>
-                <div class="linea-destino small text-muted pb-3">
-                    @dest.FechaLlegada.ToString("dd/MM") – @dest.FechaSalida.ToString("dd/MM")
+                <div class="col-3">
+                    <div class="card p-3 h-100">
+                        <i class="bi bi-hourglass-split fs-5" style="color: #fa855a;"></i>
+                        <div class="small fw-semibold mt-1">@dias @(dias == 1 ? "día" : "días")</div>
+                    </div>
                 </div>
-            }
-        </section>
-    }
+                <div class="col-4">
+                    <div class="card p-3 h-100">
+                        <i class="bi bi-cash-stack fs-5" style="color: #fa855a;"></i>
+                        <div class="small fw-semibold mt-1">@Model.Presupuesto.ToString("0.##") €</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    @* ===== Actividades agrupadas por día ===== *@
-    @if (Model.Paradas.Any(p => !string.IsNullOrWhiteSpace(p.Nombre)))
-    {
-        <section class="viaje-seccion p-3 mb-3">
-            <h2 class="h6 fw-semibold mb-3"><i class="bi bi-list-check me-1"></i> Actividades</h2>
-            @foreach (var dia in Model.Paradas.Where(p => !string.IsNullOrWhiteSpace(p.Nombre)).GroupBy(p => p.Dia).OrderBy(g => g.Key))
+    @* ===== Cuerpo principal en 2 columnas ===== *@
+    <div class="row g-4 align-items-start">
+
+        @* COLUMNA IZQUIERDA (7 cols): Destinos y Actividades *@
+        <div class="col-12 col-lg-7 d-flex flex-column gap-4">
+            @* Destinos *@
+            @if (Model.Destinos.Any())
             {
-                <div class="small fw-semibold text-muted text-uppercase mb-1" style="font-size: .7rem;">Día @dia.Key</div>
-                <ul class="list-unstyled mb-3">
-                    @foreach (var act in dia)
+                <section class="card p-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-geo-alt me-2" style="color: #fa855a;"></i>Destinos</h2>
+                    @foreach (var dest in Model.Destinos.OrderBy(d => d.Orden))
                     {
-                        <li class="d-flex gap-2 mb-1">
-                            @if (Model.EsPropietario)
-                            {
-                                @* marcarActividadCompletada *@
-                                <form asp-controller="ParadaActividad" asp-action="MarcarActividadCompletada" method="post" class="pt-1">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="p_oid" value="@act.Id" />
-                                    <input type="hidden" name="p_completada" value="@(act.Completada ? "false" : "true")" />
-                                    <input type="checkbox" class="form-check-input mt-0" title="Marcar como hecha"
-                                           @(act.Completada ? "checked" : "") onchange="this.form.submit()" />
-                                </form>
-                            }
-                            else
-                            {
-                                <i class="bi bi-dot"></i>
-                            }
-                            <div class="small flex-grow-1">
-                                <span class="fw-medium @(act.Completada ? "text-decoration-line-through text-muted" : "")">@act.Nombre</span>
-                                @if (!string.IsNullOrWhiteSpace(act.Horario))
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                  style="width: 1.45rem; height: 1.45rem; font-size: .75rem; background-color: #1a2526; color: #fff4ea;">
+                                @dest.Orden
+                            </span>
+                            <div class="fw-bold">
+                                @(!string.IsNullOrWhiteSpace(dest.Ciudad) ? dest.Ciudad : "Destino")
+                                @if (!string.IsNullOrWhiteSpace(dest.Pais))
                                 {
-                                    <span class="text-muted ms-1"><i class="bi bi-clock me-1"></i>@act.Horario</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(act.Detalles))
-                                {
-                                    <div class="text-muted">@act.Detalles</div>
-                                }
-                                @if (Model.EsPropietario)
-                                {
-                                    @* reordenarHorario *@
-                                    <a class="text-muted" style="font-size: .75rem;" data-bs-toggle="collapse" href="#mover-@act.Id" role="button" aria-expanded="false">
-                                        <i class="bi bi-arrow-left-right me-1"></i>Cambiar día y hora
-                                    </a>
-                                    <form id="mover-@act.Id" asp-controller="ParadaActividad" asp-action="ReordenarHorario" method="post" class="collapse mt-1">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="p_oid" value="@act.Id" />
-                                        <div class="d-flex gap-1 align-items-center">
-                                            <span class="text-muted">Día</span>
-                                            <input type="number" name="p_nuevoDia" value="@act.Dia" min="1" max="@dias" class="form-control form-control-sm" style="width: 4.5rem;" required />
-                                            <input type="time" name="p_nuevoHorario" value="@(act.Horario ?? "09:00")" class="form-control form-control-sm" style="width: 7rem;" required />
-                                            <button type="submit" class="btn btn-dark btn-sm">Mover</button>
-                                        </div>
-                                    </form>
+                                    <span class="text-muted fw-normal">· @dest.Pais</span>
                                 }
                             </div>
-                        </li>
+                        </div>
+                        <div class="linea-destino small text-muted pb-3">
+                            @dest.FechaLlegada.ToString("dd/MM/yyyy") – @dest.FechaSalida.ToString("dd/MM/yyyy")
+                        </div>
                     }
-                </ul>
+                </section>
             }
-        </section>
-    }
 
-    @* ===== Recuerdos (solo el autor): carpeta y collage ===== *@
-    @if (Model.EsPropietario)
-    {
-        <section class="viaje-seccion p-3 mb-3">
-            <h2 class="h6 fw-semibold mb-3"><i class="bi bi-images me-1"></i> Recuerdos</h2>
+            @* Actividades agrupadas por día *@
+            @if (Model.Paradas.Any(p => !string.IsNullOrWhiteSpace(p.Nombre)))
+            {
+                <section class="card p-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-list-check me-2" style="color: #fa855a;"></i>Actividades</h2>
+                    @foreach (var dia in Model.Paradas.Where(p => !string.IsNullOrWhiteSpace(p.Nombre)).GroupBy(p => p.Dia).OrderBy(g => g.Key))
+                    {
+                        <div class="small fw-bold text-muted text-uppercase mb-2" style="font-size: .75rem;">Día @dia.Key</div>
+                        <ul class="list-unstyled mb-3">
+                            @foreach (var act in dia)
+                            {
+                                <li class="d-flex gap-2 mb-2 p-3 bg-light">
+                                    @if (Model.EsPropietario)
+                                    {
+                                        <form asp-controller="ParadaActividad" asp-action="MarcarActividadCompletada" method="post" class="pt-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="p_oid" value="@act.Id" />
+                                            <input type="hidden" name="p_completada" value="@(act.Completada ? "false" : "true")" />
+                                            <input type="checkbox" class="form-check-input mt-0" title="Marcar como hecha"
+                                                   @(act.Completada ? "checked" : "") onchange="this.form.submit()" />
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-dot"></i>
+                                    }
+                                    <div class="small flex-grow-1">
+                                        <span class="fw-semibold @(act.Completada ? "text-decoration-line-through text-muted" : "")">@act.Nombre</span>
+                                        @if (!string.IsNullOrWhiteSpace(act.Horario))
+                                        {
+                                            <span class="text-muted ms-2"><i class="bi bi-clock me-1"></i>@act.Horario</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(act.Detalles))
+                                        {
+                                            <div class="text-muted mt-1">@act.Detalles</div>
+                                        }
+                                        @if (Model.EsPropietario)
+                                        {
+                                            <a class="text-muted d-inline-block mt-1" style="font-size: .75rem;" data-bs-toggle="collapse" href="#mover-@act.Id" role="button" aria-expanded="false">
+                                                <i class="bi bi-arrow-left-right me-1"></i>Cambiar día y hora
+                                            </a>
+                                            <form id="mover-@act.Id" asp-controller="ParadaActividad" asp-action="ReordenarHorario" method="post" class="collapse mt-2">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="p_oid" value="@act.Id" />
+                                                <div class="d-flex gap-2 align-items-center">
+                                                    <span class="text-muted">Día</span>
+                                                    <input type="number" name="p_nuevoDia" value="@act.Dia" min="1" max="@dias" class="form-control form-control-sm" style="width: 4.5rem;" required />
+                                                    <input type="time" name="p_nuevoHorario" value="@(act.Horario ?? "09:00")" class="form-control form-control-sm" style="width: 7.5rem;" required />
+                                                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3">Mover</button>
+                                                </div>
+                                            </form>
+                                        }
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            }
+        </div>
 
-            @* Carpeta *@
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <i class="bi bi-folder-fill text-warning" style="font-size: 2.2rem;"></i>
-                <div class="flex-grow-1">
-                    <div class="small fw-semibold">Carpeta de viaje</div>
-                    <div class="text-muted" style="font-size: .75rem;">
-                        @(Model.CarpetasId is null ? "Aún no has creado la carpeta de este viaje." : $"{Model.TotalArchivosCarpeta} archivos")
+        @* COLUMNA DERECHA (5 cols): Gestión, Recuerdos y Reseñas *@
+        <div class="col-12 col-lg-5 d-flex flex-column gap-4">
+            @* Gestionar viaje (solo el autor) *@
+            @if (Model.EsPropietario)
+            {
+                <section class="card p-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-sliders me-2" style="color: #fa855a;"></i>Gestionar viaje</h2>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <form asp-controller="Viaje" asp-action="PublicarItinerario" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="esPublico" value="@(Model.EsPublico ? "false" : "true")" />
+                            <button type="submit" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                                <i class="bi @(Model.EsPublico ? "bi-lock" : "bi-globe") me-1"></i>@(Model.EsPublico ? "Hacer privado" : "Hacer público")
+                            </button>
+                        </form>
+
+                        <form asp-controller="Viaje" asp-action="CambiarEstadoViaje" asp-route-id="@Model.Id" method="post" class="d-flex align-items-center gap-1">
+                            @Html.AntiForgeryToken()
+                            <label for="nuevoEstado" class="visually-hidden">Estado del viaje</label>
+                            <select id="nuevoEstado" name="nuevoEstado" class="form-select form-select-sm rounded-pill" style="width: auto;" onchange="this.form.submit()">
+                                @foreach (var estado in Enum.GetValues<EstadoViaje>())
+                                {
+                                    <option value="@estado" selected="@(Model.Estado == estado)">@TextoEstado(estado)</option>
+                                }
+                            </select>
+                        </form>
+
+                        <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalDuplicarViaje">
+                            <i class="bi bi-copy me-1"></i>Duplicar viaje
+                        </button>
                     </div>
-                </div>
-                @if (Model.CarpetasId is int carpetaId)
-                {
-                    <a asp-controller="Carpeta" asp-action="Details" asp-route-id="@carpetaId" class="btn btn-outline-dark btn-sm rounded-pill px-3">Abrir</a>
-                }
-                else
-                {
-                    <a asp-controller="Carpeta" asp-action="Create" asp-route-viajeId="@Model.Id" class="btn btn-dark btn-sm rounded-pill px-3">
-                        <i class="bi bi-plus-lg me-1"></i>Crear
-                    </a>
-                }
-            </div>
+                </section>
+            }
 
-            @* Collage: se genera automáticamente con las fotos de la carpeta *@
-            <div class="d-flex align-items-center gap-3">
-                <i class="bi bi-grid-3x2-gap-fill text-secondary" style="font-size: 2.2rem;"></i>
-                <div class="flex-grow-1">
-                    <div class="small fw-semibold">Collage del viaje</div>
-                    <div class="text-muted" style="font-size: .75rem;">
-                        @if (!string.IsNullOrWhiteSpace(Model.CollageUrl))
+            @* Recuerdos (solo el autor) *@
+            @if (Model.EsPropietario)
+            {
+                <section class="card p-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-images me-2" style="color: #fa855a;"></i>Recuerdos</h2>
+
+                    <div class="d-flex align-items-center gap-3 p-3 bg-light mb-3">
+                        <i class="bi bi-folder-fill fs-3" style="color: #fa855a;"></i>
+                        <div class="flex-grow-1" style="min-width: 0;">
+                            <div class="small fw-bold">Carpeta de viaje</div>
+                            <div class="text-muted small">
+                                @(Model.CarpetasId is null ? "Aún no has creado la carpeta de este viaje." : $"{Model.TotalArchivosCarpeta} archivos")
+                            </div>
+                        </div>
+                        @if (Model.CarpetasId is int carpetaId)
                         {
-                            <text>Ya tienes collage: es la portada de este viaje.</text>
-                        }
-                        else if (Model.CarpetasId is null)
-                        {
-                            <text>Crea la carpeta y sube fotos para generarlo.</text>
+                            <a asp-controller="Carpeta" asp-action="Details" asp-route-id="@carpetaId" class="btn btn-outline-dark btn-sm rounded-pill px-3">Abrir</a>
                         }
                         else
                         {
-                            <text>Se genera solo al abrir la carpeta cuando tiene fotos.</text>
+                            <a asp-controller="Carpeta" asp-action="Create" asp-route-viajeId="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3">
+                                <i class="bi bi-plus-lg me-1"></i>Crear
+                            </a>
                         }
                     </div>
-                </div>
-                @if (Model.CarpetasId is int carpetaCollageId)
-                {
-                    <a asp-controller="Carpeta" asp-action="Details" asp-route-id="@carpetaCollageId" class="btn btn-outline-dark btn-sm rounded-pill px-3">
-                        @(string.IsNullOrWhiteSpace(Model.CollageUrl) ? "Generar" : "Ver")
-                    </a>
-                }
-            </div>
-        </section>
-    }
 
-    @* ===== Reseñas ===== *@
-    <section class="viaje-seccion p-3 mb-4">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 class="h6 fw-semibold mb-0"><i class="bi bi-star me-1"></i> Reseñas</h2>
-            @if (Model.PuntuacionMedia is double mediaPuntos)
-            {
-                <span class="small"><i class="bi bi-star-fill text-warning me-1"></i><span class="fw-semibold">@mediaPuntos.ToString("0.0")</span> <span class="text-muted">(@Model.ResenasViaje.Count)</span></span>
-            }
-        </div>
-
-        @if (TempData["ResenaError"] is string errorResena)
-        {
-            <div class="alert alert-danger py-2 small">@errorResena</div>
-        }
-        @if (TempData["ResenaOk"] is string okResena)
-        {
-            <div class="alert alert-success py-2 small">@okResena</div>
-        }
-
-        @* Formulario: solo usuarios con sesión, que no son el autor y que aún no han reseñado *@
-        @if (Model.PuedeResenar)
-        {
-            <form asp-controller="Viaje" asp-action="Resenar" asp-route-id="@Model.Id" method="post" class="border rounded-3 p-3 mb-3 bg-light">
-                @Html.AntiForgeryToken()
-                <div class="small fw-semibold mb-1">¿Qué te parece este viaje?</div>
-                <div class="estrellas-input mb-2" role="radiogroup" aria-label="Puntuación">
-                    @for (var i = 5; i >= 1; i--)
-                    {
-                        <input type="radio" name="puntuacion" id="estrella-@i" value="@i" required />
-                        <label for="estrella-@i" title="@i @(i == 1 ? "estrella" : "estrellas")"><i class="bi bi-star-fill"></i></label>
-                    }
-                </div>
-                <textarea name="comentario" rows="2" maxlength="500" class="form-control form-control-sm mb-2"
-                          placeholder="Cuéntales a los demás qué te ha parecido (opcional)"></textarea>
-                <div class="text-end">
-                    <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">Publicar reseña</button>
-                </div>
-            </form>
-        }
-        else if (Model.YaResenado)
-        {
-            <p class="small text-muted"><i class="bi bi-check2-circle me-1"></i>Ya has reseñado este viaje.</p>
-        }
-        else if (User.Identity?.IsAuthenticated != true)
-        {
-            <p class="small text-muted">
-                <a asp-controller="Account" asp-action="Login">Inicia sesión</a> para dejar una reseña.
-            </p>
-        }
-
-        @if (!Model.ResenasViaje.Any())
-        {
-            <p class="small text-muted mb-0">Este viaje todavía no tiene reseñas.</p>
-        }
-        else
-        {
-            <div class="d-flex flex-column gap-3">
-                @foreach (var r in Model.ResenasViaje)
-                {
-                    <div class="d-flex gap-2">
-                        <i class="bi bi-person-circle fs-4 text-secondary"></i>
+                    <div class="d-flex align-items-center gap-3 p-3 bg-light">
+                        <i class="bi bi-grid-3x2-gap-fill fs-3 text-dark"></i>
                         <div class="flex-grow-1" style="min-width: 0;">
-                            <div class="d-flex justify-content-between">
-                                <span class="small fw-semibold">@@@r.Autor</span>
-                                <span class="text-muted" style="font-size: .75rem;">@r.Fecha.ToString("dd/MM/yyyy")</span>
-                            </div>
-                            <div class="text-warning small">
-                                @for (var i = 1; i <= 5; i++)
+                            <div class="small fw-bold">Collage del viaje</div>
+                            <div class="text-muted small">
+                                @if (!string.IsNullOrWhiteSpace(Model.CollageUrl))
                                 {
-                                    <i class="bi @(i <= r.Puntuacion ? "bi-star-fill" : "bi-star")"></i>
+                                    <text>Ya tienes collage: es la portada de este viaje.</text>
+                                }
+                                else if (Model.CarpetasId is null)
+                                {
+                                    <text>Crea la carpeta y sube fotos para generarlo.</text>
+                                }
+                                else
+                                {
+                                    <text>Se genera solo al abrir la carpeta cuando tiene fotos.</text>
                                 }
                             </div>
-                            @if (!string.IsNullOrWhiteSpace(r.Comentario))
+                        </div>
+                        @if (Model.CarpetasId is int carpetaCollageId)
+                        {
+                            <a asp-controller="Carpeta" asp-action="Details" asp-route-id="@carpetaCollageId" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                                @(string.IsNullOrWhiteSpace(Model.CollageUrl) ? "Generar" : "Ver")
+                            </a>
+                        }
+                    </div>
+                </section>
+            }
+
+            @* Reseñas *@
+            <section class="card p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-star me-2" style="color: #fa855a;"></i>Reseñas</h2>
+                    @if (Model.PuntuacionMedia is double mediaPuntos)
+                    {
+                        <span class="badge rounded-pill text-bg-light px-3 py-1">
+                            <i class="bi bi-star-fill text-warning me-1"></i><span class="fw-bold">@mediaPuntos.ToString("0.0")</span> <span class="text-muted">(@Model.ResenasViaje.Count)</span>
+                        </span>
+                    }
+                </div>
+
+                @if (TempData["ResenaError"] is string errorResena)
+                {
+                    <div class="alert alert-danger py-2 small">@errorResena</div>
+                }
+                @if (TempData["ResenaOk"] is string okResena)
+                {
+                    <div class="alert alert-success py-2 small">@okResena</div>
+                }
+
+                @if (Model.PuedeResenar)
+                {
+                    <form asp-controller="Viaje" asp-action="Resenar" asp-route-id="@Model.Id" method="post" class="p-3 mb-3 bg-light">
+                        @Html.AntiForgeryToken()
+                        <div class="small fw-bold mb-1">¿Qué te parece este viaje?</div>
+                        <div class="estrellas-input mb-2" role="radiogroup" aria-label="Puntuación">
+                            @for (var i = 5; i >= 1; i--)
                             {
-                                <div class="small">@r.Comentario</div>
+                                <input type="radio" name="puntuacion" id="estrella-@i" value="@i" required />
+                                <label for="estrella-@i" title="@i @(i == 1 ? "estrella" : "estrellas")"><i class="bi bi-star-fill"></i></label>
                             }
                         </div>
+                        <textarea name="comentario" rows="2" maxlength="500" class="form-control form-control-sm mb-2"
+                                  placeholder="Cuéntales a los demás qué te ha parecido (opcional)"></textarea>
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3">Publicar reseña</button>
+                        </div>
+                    </form>
+                }
+                else if (Model.YaResenado)
+                {
+                    <p class="small text-muted"><i class="bi bi-check2-circle me-1"></i>Ya has reseñado este viaje.</p>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <p class="small text-muted">
+                        <a asp-controller="Account" asp-action="Login">Inicia sesión</a> para dejar una reseña.
+                    </p>
+                }
+
+                @if (!Model.ResenasViaje.Any())
+                {
+                    <p class="small text-muted mb-0">Este viaje todavía no tiene reseñas.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var r in Model.ResenasViaje)
+                        {
+                            <div class="d-flex gap-2 border-bottom pb-2">
+                                <i class="bi bi-person-circle fs-4 text-muted"></i>
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <div class="d-flex justify-content-between">
+                                        <span class="small fw-bold">@@@r.Autor</span>
+                                        <span class="text-muted" style="font-size: .75rem;">@r.Fecha.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                    <div class="text-warning small">
+                                        @for (var i = 1; i <= 5; i++)
+                                        {
+                                            <i class="bi @(i <= r.Puntuacion ? "bi-star-fill" : "bi-star")"></i>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(r.Comentario))
+                                    {
+                                        <div class="small mt-1">@r.Comentario</div>
+                                    }
+                                </div>
+                            </div>
+                        }
                     </div>
                 }
-            </div>
-        }
-    </section>
+            </section>
+        </div>
+
+    </div>
 </div>
 
 @if (Model.EsPropietario)
 {
-    @* ===== Ventana para duplicar el viaje (customTransaction duplicarItinerario) ===== *@
+    @* ===== Ventana para duplicar el viaje ===== *@
     <div class="modal fade" id="modalDuplicarViaje" tabindex="-1" aria-labelledby="modalDuplicarViajeTitulo" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form asp-controller="Viaje" asp-action="DuplicarItinerario" asp-route-id="@Model.Id" method="post" class="modal-content" style="border-radius: 14px;">
+            <form asp-controller="Viaje" asp-action="DuplicarItinerario" asp-route-id="@Model.Id" method="post" class="modal-content" style="border: 1.5px solid #1a2526; border-radius: 14px;">
                 @Html.AntiForgeryToken()
                 <div class="modal-header">
-                    <h2 class="h5 modal-title fw-semibold" id="modalDuplicarViajeTitulo"><i class="bi bi-copy me-2"></i>Duplicar viaje</h2>
+                    <h2 class="h5 modal-title fw-bold" id="modalDuplicarViajeTitulo"><i class="bi bi-copy me-2" style="color: #fa855a;"></i>Duplicar viaje</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
@@ -413,8 +431,8 @@
                     <input type="text" id="nuevoTitulo" name="nuevoTitulo" class="form-control" value="@Model.Titulo (copia)" maxlength="100" required />
                 </div>
                 <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-outline-dark btn-sm px-4" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-dark btn-sm px-4">Duplicar</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">Duplicar</button>
                 </div>
             </form>
         </div>
@@ -423,10 +441,10 @@
 
 <div class="modal fade" id="modalResumenViaje" tabindex="-1" aria-labelledby="modalResumenViajeTitulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border-radius: 14px;">
+        <div class="modal-content" style="border: 1.5px solid #1a2526; border-radius: 14px;">
             <div class="modal-header">
-                <h2 class="h5 modal-title fw-semibold" id="modalResumenViajeTitulo">
-                    <i class="bi bi-card-text me-2"></i>Resumen de @Model.Titulo
+                <h2 class="h5 modal-title fw-bold" id="modalResumenViajeTitulo">
+                    <i class="bi bi-card-text me-2" style="color: #fa855a;"></i>Resumen de @Model.Titulo
                 </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
@@ -437,13 +455,13 @@
                 }
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-calendar-event me-2 text-primary"></i>Fechas</span>
+                        <span><i class="bi bi-calendar-event me-2" style="color: #fa855a;"></i>Fechas</span>
                         <span class="fw-semibold">@Model.FechaInicio.ToString("dd/MM/yyyy") – @Model.FechaFin.ToString("dd/MM/yyyy") (@dias @(dias == 1 ? "día" : "días"))</span>
                     </li>
                     <li class="list-group-item px-0">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span><i class="bi bi-geo-alt me-2 text-primary"></i>Destinos</span>
-                            <span class="badge text-bg-dark rounded-pill">@Model.Destinos.Count</span>
+                            <span><i class="bi bi-geo-alt me-2" style="color: #fa855a;"></i>Destinos</span>
+                            <span class="badge rounded-pill text-bg-light">@Model.Destinos.Count</span>
                         </div>
                         @if (Model.Destinos.Any())
                         {
@@ -457,37 +475,36 @@
                         <span class="fw-semibold">@actividadesCompletadas / @totalActividades</span>
                     </li>
                     <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-images me-2 text-secondary"></i>Número de fotos</span>
+                        <span><i class="bi bi-images me-2 text-dark"></i>Número de fotos</span>
                         <span class="fw-semibold">@Model.TotalFotosCarpeta</span>
                     </li>
                 </ul>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-dark btn-sm rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
     </div>
 </div>
 
-@* ===== Ventana de confirmación para borrar (solo el autor) ===== *@
 @if (Model.EsPropietario)
 {
     <div class="modal fade" id="modalBorrarViaje" tabindex="-1" aria-labelledby="modalBorrarViajeTitulo" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 14px;">
+            <div class="modal-content" style="border: 1.5px solid #1a2526; border-radius: 14px;">
                 <div class="modal-body p-4 text-center">
                     <i class="bi bi-exclamation-triangle text-danger" style="font-size: 2.5rem;"></i>
-                    <h2 class="h5 fw-semibold mt-2" id="modalBorrarViajeTitulo">¿Borrar "@Model.Titulo"?</h2>
+                    <h2 class="h5 fw-bold mt-2" id="modalBorrarViajeTitulo">¿Borrar "@Model.Titulo"?</h2>
                     <p class="small text-muted mb-0">
                         Se borrarán también sus destinos, actividades, reseñas, la carpeta con sus fotos y el collage.
                         Esta acción no se puede deshacer.
                     </p>
                 </div>
                 <div class="modal-footer border-0 justify-content-center pt-0 pb-4">
-                    <button type="button" class="btn btn-outline-dark btn-sm px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
                     <form asp-controller="Viaje" asp-action="Borrar" asp-route-id="@Model.Id" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-danger btn-sm px-4">Borrar viaje</button>
+                        <button type="submit" class="btn btn-danger btn-sm rounded-pill px-4">Borrar viaje</button>
                     </form>
                 </div>
             </div>

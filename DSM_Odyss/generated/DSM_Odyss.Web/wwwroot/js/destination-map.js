@@ -212,7 +212,8 @@
     function initTripForm(widget) {
         if (!widget) return;
         const state = createMap(widget);
-        const container = widget.closest("#collapseDestinos")?.querySelector("#destinos-container");
+        const container = widget.closest(".card, #collapseDestinos")?.querySelector("#destinos-container")
+            || document.getElementById("destinos-container");
         if (!state || !container) return;
 
         let updateTimeout;
@@ -225,6 +226,7 @@
         };
 
         container.addEventListener("change", refresh);
+        container.addEventListener("input", refresh);
         new MutationObserver(refresh).observe(container, { childList: true });
 
         document.addEventListener("shown.bs.collapse", function (event) {

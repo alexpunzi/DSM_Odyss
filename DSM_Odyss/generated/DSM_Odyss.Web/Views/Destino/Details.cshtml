@@ -2,34 +2,88 @@
 @model DSM_Odyss.Web.ViewModels.DestinoViewModel
 
 @{
-    ViewData["Title"] = "Detalles";
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Ciudad) ? Model.Pais : $"{Model.Ciudad} ({Model.Pais})";
 }
 
-<div class="row justify-content-center">
-    <div class="col-xl-9">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-body p-4">
-                <span class="badge text-bg-primary-subtle text-primary-emphasis mb-3">Detalles</span>
-                <h1 class="h3 mb-1">Destino</h1>
-                <p class="text-body-secondary mb-0">Review the complete record information.</p>
-            </div>
-            <div class="card-body p-4">
-                <dl class="row mb-0 gy-2">
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.Id)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.Id)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.Pais)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.Pais)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.Ciudad)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.Ciudad)</dd>
-                </dl>
+<div class="py-2">
 
-            </div>
-            <div class="card-footer bg-body p-4">
-                <div class="d-flex flex-column flex-sm-row gap-2">
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
-                <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
-            </div>
+    @* Barra superior de navegación y acciones *@
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <a asp-action="Index"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+                <i class="bi bi-chevron-left"></i>
+                <span>Destinos</span>
+            </a>
+            <div>
+                <span class="badge rounded-pill text-bg-light mb-1 px-3 py-1">Detalle del destino</span>
+                <h1 class="h2 fw-bold mb-0">
+                    @(string.IsNullOrWhiteSpace(Model.Ciudad) ? Model.Pais : $"{Model.Ciudad}, {Model.Pais}")
+                </h1>
             </div>
         </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary rounded-pill px-4">
+                <i class="bi bi-pencil me-1"></i>Editar
+            </a>
+        </div>
+    </div>
+
+    @* Retícula de escritorio en dos columnas *@
+    <div class="row g-4 align-items-start">
+
+        @* Columna izquierda (8 cols): Datos del registro *@
+        <div class="col-12 col-lg-8">
+            <div class="card p-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-geo-alt me-2" style="color: #fa855a;"></i>Información del destino</h2>
+
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <div class="p-3 bg-light">
+                            <div class="small text-muted mb-1">@Html.DisplayNameFor(model => model.Pais)</div>
+                            <div class="fw-semibold fs-5">@Html.DisplayFor(model => model.Pais)</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <div class="p-3 bg-light">
+                            <div class="small text-muted mb-1">@Html.DisplayNameFor(model => model.Ciudad)</div>
+                            <div class="fw-semibold fs-5">
+                                @(string.IsNullOrWhiteSpace(Model.Ciudad) ? "Sin ciudad especificada" : Model.Ciudad)
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        @* Columna derecha (4 cols): Acciones rápidas *@
+        <div class="col-12 col-lg-4">
+            <div class="card p-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-compass me-2"></i>Explorar más</h2>
+                <div class="d-flex flex-column gap-2">
+                    <a asp-action="PorPais" asp-route-p_pais="@Model.Pais"
+                       class="p-3 bg-light text-decoration-none text-reset d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-bold small">Más destinos en @Model.Pais</div>
+                            <div class="small text-muted">Ver otros lugares de este país</div>
+                        </div>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+
+                    <a asp-action="Index"
+                       class="p-3 bg-light text-decoration-none text-reset d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-bold small">Volver al listado</div>
+                            <div class="small text-muted">Consultar todos los destinos</div>
+                        </div>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>

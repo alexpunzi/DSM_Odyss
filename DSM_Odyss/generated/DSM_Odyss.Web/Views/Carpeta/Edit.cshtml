@@ -2,39 +2,91 @@
 @model DSM_Odyss.Web.ViewModels.CarpetaViewModel
 
 @{
-    ViewData["Title"] = "Editar";
+    ViewData["Title"] = "Editar carpeta";
 }
 
-<div class="row justify-content-center">
-    <div class="col-lg-8 col-xl-7">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-body p-4">
-                <span class="badge text-bg-primary-subtle text-primary-emphasis mb-3">Editar</span>
-                <h1 class="h3 mb-1">Carpeta</h1>
-                <p class="text-body-secondary mb-0">Completa los campos y guarda los cambios.</p>
-            </div>
-            <form asp-action="Edit" method="post">
-                @Html.AntiForgeryToken()
-                <div class="card-body p-4">
-                    <div asp-validation-summary="All" class="alert alert-danger py-2" role="alert"></div>
-                    <input type="hidden" asp-for="Id" />
-        <div class="mb-3">
-            <label asp-for="Nombre" class="form-label"></label>
-            <input asp-for="Nombre" class="form-control" />
-            <span asp-validation-for="Nombre" class="text-danger"></span>
-        </div>
-                </div>
-                <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
-                </div>
-            </form>
-        </div>
+<div class="py-2">
+
+    @* Botón volver *@
+    <div class="mb-4">
+        @if (Model.Id > 0)
+        {
+            <a asp-action="Details" asp-route-id="@Model.Id"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+                <i class="bi bi-chevron-left"></i>
+                <span>Volver a la carpeta</span>
+            </a>
+        }
+        else
+        {
+            <a asp-action="Index"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+                <i class="bi bi-chevron-left"></i>
+                <span>Volver a carpetas</span>
+            </a>
+        }
     </div>
+
+    @* 1. Bloque superior: Cabecera en ancho completo *@
+    <div class="mb-4">
+        <span class="badge rounded-pill text-bg-light mb-2 px-3 py-2">Recuerdos</span>
+        <h1 class="h2 fw-bold mb-1">Editar carpeta</h1>
+        <p class="text-muted mb-0">
+            Modifica el nombre de la carpeta <strong>@Model.Nombre</strong> y guarda los cambios.
+        </p>
+    </div>
+
+    @* 2. Bloque inferior: Formulario en ancho completo de escritorio *@
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ViajeId" />
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert-danger py-2 small mb-3" role="alert"></div>
+        }
+
+        <div class="card p-4 mb-4">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-pencil-square me-2"></i>Datos de la carpeta</h2>
+
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-lg-7">
+                    <label asp-for="Nombre" class="form-label small fw-semibold mb-1">Nombre de la carpeta</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-folder2-open"></i></span>
+                        <input asp-for="Nombre" class="form-control" placeholder="Ej. Fotos de Roma 2026" />
+                    </div>
+                    <span asp-validation-for="Nombre" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-lg-5">
+                    <div class="p-3 bg-light small text-muted">
+                        <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle me-1"></i>Nota sobre la edición</div>
+                        <p class="mb-0">
+                            Al cambiar el nombre se conservarán todas las fotografías, vídeos y permisos compartidos de esta carpeta.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Botones inferiores *@
+        <div class="d-flex justify-content-end gap-2">
+            @if (Model.Id > 0)
+            {
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-dark rounded-pill px-4">Cancelar</a>
+            }
+            else
+            {
+                <a asp-action="Index" class="btn btn-outline-dark rounded-pill px-4">Cancelar</a>
+            }
+            <button type="submit" class="btn btn-primary rounded-pill px-4">Guardar</button>
+        </div>
+    </form>
+
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-
-
 }

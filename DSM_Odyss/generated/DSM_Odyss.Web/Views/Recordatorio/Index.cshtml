@@ -4,42 +4,57 @@
 @{
     ViewData["Title"] = "Notificaciones y recordatorios";
     var pendientes = Model.Count(r => !r.Enviado);
+    var enviados = Model.Count(r => r.Enviado);
     var avisosEnviados = ViewData["AvisosEnviados"] as List<string> ?? new List<string>();
     var canalAviso = ViewData["CanalAviso"] as string ?? "email";
 }
 
-<style>
-    .recordatorio-card {
-        border: 1.5px solid #6c757d;
-        border-radius: .75rem;
-        transition: background .15s;
-    }
-    .recordatorio-card:hover { background: #f8f9fa; }
-</style>
+<div class="py-2">
 
-<div class="container py-2" style="max-width: 550px;">
+    @* Barra superior de cabecera y acciones *@
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="position-relative d-inline-flex align-items-center justify-content-center rounded-3 bg-light p-2"
+                 style="width: 48px; height: 48px; border: 1.5px solid #1a2526;">
+                <i class="bi bi-bell fs-4" style="color: #fa855a;"></i>
+                @if (pendientes > 0)
+                {
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                        @(pendientes > 9 ? "9+" : pendientes.ToString())
+                    </span>
+                }
+            </div>
+            <div>
+                <span class="badge rounded-pill text-bg-light mb-1 px-3 py-1">Avisos de viaje</span>
+                <h1 class="h2 fw-bold mb-0">Notificaciones y recordatorios</h1>
+            </div>
+        </div>
 
-    @await Component.InvokeAsync("PerfilCabecera", new { compacta = true })
-
-    @* Título con campana y nº de pendientes *@
-    <div class="d-flex align-items-center gap-3 mb-3">
-        <span class="position-relative d-inline-flex">
-            <i class="bi bi-bell fs-3"></i>
-            @if (pendientes > 0)
-            {
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                    @(pendientes > 9 ? "9+" : pendientes.ToString())
-                </span>
-            }
-        </span>
-        <h1 class="h5 fw-semibold mb-0">Notificaciones y recordatorios</h1>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a asp-controller="Cliente" asp-action="ConfigurarNotificaciones"
+               class="btn btn-outline-dark rounded-pill px-4">
+                <i class="bi bi-gear me-1"></i>Configurar notificaciones
+            </a>
+            <a asp-controller="Recordatorio" asp-action="Create"
+               class="btn btn-primary rounded-pill px-4">
+                <i class="bi bi-plus-lg me-1"></i>Nuevo recordatorio
+            </a>
+        </div>
     </div>
+
+    @* Mensaje tras guardar la configuración *@
+    @if (TempData["MensajeNotificaciones"] is string mensaje)
+    {
+        <div class="alert alert-success py-2 small mb-4" role="status">
+            <i class="bi bi-check-circle me-1"></i>@mensaje
+        </div>
+    }
 
     @* CU-15: avisos que se acaban de enviar porque ya ha llegado su hora *@
     @if (avisosEnviados.Any())
     {
-        <div class="alert alert-info py-2 small" role="alert">
-            <div class="fw-semibold mb-1">
+        <div class="alert alert-info py-3 small mb-4" style="border: 1.5px solid #1a2526;" role="alert">
+            <div class="fw-bold mb-1">
                 <i class="bi bi-send-check me-1"></i>
                 Te hemos avisado por @canalAviso de:
             </div>
@@ -52,51 +67,105 @@
         </div>
     }
 
-    @* Mensaje tras guardar la configuración *@
-    @if (TempData["MensajeNotificaciones"] is string mensaje)
-    {
-        <div class="alert alert-success py-2 small text-center">@mensaje</div>
-    }
+    @* Retícula de escritorio en dos columnas *@
+    <div class="row g-4 align-items-start">
 
-    @* Botones *@
-    <div class="d-grid gap-2 mb-4">
-        <a asp-controller="Cliente" asp-action="ConfigurarNotificaciones" class="btn btn-light border btn-sm">
-            <i class="bi bi-gear me-1"></i> Configurar notificaciones
-        </a>
-        <a asp-controller="Recordatorio" asp-action="Create" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-plus-lg me-1"></i> Nuevo recordatorio
-        </a>
-    </div>
-
-    @* Lista de recordatorios *@
-    @if (!Model.Any())
-    {
-        <div class="text-center text-muted py-5">
-            <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>
-            No tienes recordatorios todavía.
-        </div>
-    }
-    else
-    {
-        <div class="d-flex flex-column gap-3">
-            @foreach (var r in Model)
+        @* Columna izquierda (8 cols): Lista de recordatorios *@
+        <div class="col-12 col-lg-8">
+            @if (!Model.Any())
             {
-                <a asp-controller="Recordatorio" asp-action="Details" asp-route-id="@r.Id"
-                   class="recordatorio-card d-flex align-items-center gap-3 p-3 text-decoration-none text-body @(r.Enviado ? "opacity-50" : "")">
-
-                    <i class="bi @(r.TipoAviso == TipoAviso.alarma ? "bi-alarm" : "bi-bell") fs-3"></i>
-
-                    <div class="flex-grow-1" style="min-width: 0;">
-                        <div class="fw-semibold small text-truncate">@r.Titulo</div>
-                        <div class="text-muted small text-truncate">@r.Detalles</div>
+                <div class="card p-5 text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-bell-slash display-4 text-muted"></i>
                     </div>
+                    <h2 class="h4 fw-bold mb-2">No tienes recordatorios todavía</h2>
+                    <p class="text-muted mb-4">Crea un aviso o alarma para no olvidar reservas, vuelos o tareas importantes de tus viajes.</p>
+                    <div>
+                        <a asp-controller="Recordatorio" asp-action="Create" class="btn btn-primary rounded-pill px-4">
+                            <i class="bi bi-plus-lg me-1"></i>Crear primer recordatorio
+                        </a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var r in Model)
+                    {
+                        <a asp-controller="Recordatorio" asp-action="Details" asp-route-id="@r.Id"
+                           class="card p-4 text-decoration-none text-reset @(r.Enviado ? "opacity-75" : "")">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3" style="min-width: 0; flex: 1;">
+                                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-light p-2 flex-shrink-0"
+                                         style="width: 44px; height: 44px; border: 1.5px solid #1a2526;">
+                                        <i class="bi @(r.TipoAviso == TipoAviso.alarma ? "bi-alarm" : "bi-bell") fs-5"
+                                           style="color: @(r.Enviado ? "#6c757d" : "#fa855a");"></i>
+                                    </div>
 
-                    <small class="text-muted text-nowrap align-self-end">
-                        @r.Fecha.ToString("dd/MM") a las @r.Hora.ToString("HH:mm")
-                    </small>
-                </a>
+                                    <div style="min-width: 0;">
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <h2 class="h6 fw-bold mb-0 text-truncate">@r.Titulo</h2>
+                                            @if (r.Enviado)
+                                            {
+                                                <span class="badge rounded-pill text-bg-secondary">Enviado</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge rounded-pill text-bg-light">Pendiente</span>
+                                            }
+                                        </div>
+                                        <p class="small text-muted text-truncate mb-0">
+                                            @(string.IsNullOrWhiteSpace(r.Detalles) ? "Sin detalles adicionales" : r.Detalles)
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-3 ms-auto">
+                                    <div class="text-end">
+                                        <div class="small fw-semibold">
+                                            <i class="bi bi-calendar-event me-1"></i>@r.Fecha.ToString("dd/MM/yyyy")
+                                        </div>
+                                        <div class="small text-muted">
+                                            <i class="bi bi-clock me-1"></i>@r.Hora.ToString("HH:mm")
+                                        </div>
+                                    </div>
+                                    <i class="bi bi-chevron-right text-muted"></i>
+                                </div>
+                            </div>
+                        </a>
+                    }
+                </div>
             }
         </div>
-    }
 
+        @* Columna derecha (4 cols): Resumen y preferencias *@
+        <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+            <div class="card p-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-bar-chart-steps me-2"></i>Resumen de avisos</h2>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <div class="p-3 bg-light text-center">
+                            <div class="fs-3 fw-bold" style="color: #fa855a;">@pendientes</div>
+                            <div class="small text-muted">Pendientes</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light text-center">
+                            <div class="fs-3 fw-bold">@enviados</div>
+                            <div class="small text-muted">Enviados</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light small text-muted">
+                    <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle me-1"></i>¿Cómo funcionan?</div>
+                    <p class="mb-0">
+                        Recibirás tus avisos automáticamente a través de tu canal configurado (<strong>@canalAviso</strong>) cuando llegue la fecha y hora programadas.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
 </div>

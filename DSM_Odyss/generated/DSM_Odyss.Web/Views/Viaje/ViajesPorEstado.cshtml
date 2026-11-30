@@ -5,56 +5,87 @@
     ViewData["Title"] = "Viajes por estado";
 }
 
-<div class="container py-2" style="max-width: 550px;">
-    <h2 class="h4 fw-semibold mb-3"><i class="bi bi-funnel me-2"></i>Viajes por estado</h2>
+<div class="py-2">
 
-    <form asp-action="ViajesPorEstado" method="get" class="card card-body border-0 shadow-sm rounded-3 mb-3">
-        <div class="row g-2 align-items-end">
-            <div class="col">
-                <label for="p_estado" class="form-label small fw-semibold mb-1">Estado del viaje</label>
-                <select id="p_estado" name="p_estado" class="form-select form-select-sm"
-                        asp-items="Html.GetEnumSelectList<EstadoViaje>()" asp-for="Parametro"></select>
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">
-                    <i class="bi bi-search me-1"></i>Buscar
-                </button>
+    @* Cabecera + Filtro horizontal para escritorio *@
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-6">
+                    <h1 class="h3 fw-semibold mb-1"><i class="bi bi-funnel me-2"></i>Viajes por estado</h1>
+                    <p class="text-muted small mb-0">Filtra los itinerarios registrados según su estado actual.</p>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <form asp-action="ViajesPorEstado" method="get" class="row g-2 align-items-end justify-content-md-end">
+                        <div class="col-12 col-sm-7 col-lg-6">
+                            <label for="p_estado" class="form-label small fw-semibold mb-1">Estado del viaje</label>
+                            <select id="p_estado" name="p_estado" class="form-select"
+                                    asp-items="Html.GetEnumSelectList<EstadoViaje>()" asp-for="Parametro"></select>
+                        </div>
+                        <div class="col-12 col-sm-auto">
+                            <button type="submit" class="btn btn-dark rounded-pill px-4 w-100">
+                                <i class="bi bi-search me-1"></i>Buscar
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
-    </form>
+    </div>
 
+    @* Tabla de resultados a ancho completo *@
     @if (!Model.Resultados.Any())
     {
-        <div class="alert alert-light border text-muted text-center">No hay viajes con ese estado.</div>
+        <div class="alert alert-light border text-muted text-center py-4 rounded-3">
+            No hay viajes con ese estado.
+        </div>
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>Título</th>
-                        <th>Inicio</th>
-                        <th>Fin</th>
-                        <th>Público</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Resultados)
-                    {
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
                         <tr>
-                            <td class="fw-semibold">@item.Titulo</td>
-                            <td>@item.FechaInicio.ToString("dd/MM/yyyy")</td>
-                            <td>@item.FechaFin.ToString("dd/MM/yyyy")</td>
-                            <td>@(item.EsPublico ? "Sí" : "No")</td>
-                            <td class="text-end">
-                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-dark rounded-pill">Ver</a>
-                            </td>
+                            <th class="ps-4">Título</th>
+                            <th>Inicio</th>
+                            <th>Fin</th>
+                            <th>Visibilidad</th>
+                            <th class="text-end pe-4">Acciones</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Resultados)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-semibold">@item.Titulo</td>
+                                <td>@item.FechaInicio.ToString("dd/MM/yyyy")</td>
+                                <td>@item.FechaFin.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @if (item.EsPublico)
+                                    {
+                                        <span class="badge rounded-pill text-bg-light border">
+                                            <i class="bi bi-globe me-1"></i>Público
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill text-bg-light border">
+                                            <i class="bi bi-lock me-1"></i>Privado
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                                        Ver detalles
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     }
 </div>
