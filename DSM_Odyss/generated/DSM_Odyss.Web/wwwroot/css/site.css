@@ -1,4 +1,5 @@
 /* Importar fuente geométrica equivalente a Gotham */
+@import url('https://cdn.rawgit.com/mfd/f3d96ec7f0e8f034cc22ea73b3797b59/raw/856f1dbb8d807aabceb80b6d4f94b464df461b3e/gotham.css');
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -11,6 +12,7 @@
     --odyss-ink: #1a2526;
     --odyss-bg: #fff4ea;
     --odyss-surface: #ffffff;
+    --odyss-shade: #e5d6c9; 
 
     /* Sobrescritura de variables de Bootstrap 5 */
     --bs-body-bg: var(--odyss-bg);
@@ -32,19 +34,23 @@ body {
     font-size: 16px;
 }
 
-/* Jerarquía tipográfica de la guía */
-h1, .h1 { font-size: 2rem; font-weight: 700; color: var(--odyss-ink); }     /* 32px */
-h2, .h2 { font-size: 1.5rem; font-weight: 700; color: var(--odyss-ink); }   /* 24px */
-h3, .h3 { font-size: 1.125rem; font-weight: 600; color: var(--odyss-ink); } /* 18px */
+h1, .h1, h2, .h2, h3, .h3 {
+    font-family: var(--bs-body-font-family);
+    color: var(--odyss-ink);
+}
+
+h1, .h1 { font-size: 2rem; font-weight: 700; }     /* 32px */
+h2, .h2 { font-size: 1.5rem; font-weight: 700; }   /* 24px */
+h3, .h3 { font-size: 1.125rem; font-weight: 600; } /* 18px */
 
 /* Header y Footer integrados con la paleta */
 header .navbar {
-    background-color: var(--odyss-bg) !important;
+    background-color: var(--odyss-primary) !important;
     border-bottom: 2px solid var(--odyss-ink) !important;
 }
 
 footer {
-    background-color: var(--odyss-bg) !important;
+    background-color: var(--odyss-shade) !important;
     border-top: 2px solid var(--odyss-ink) !important;
 }
 
