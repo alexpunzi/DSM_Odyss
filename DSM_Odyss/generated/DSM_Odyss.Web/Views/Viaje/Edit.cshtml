@@ -91,13 +91,7 @@
                         </div>
                     </div>
 
-                    <div class="p-3 bg-light">
-                        <div id="cal-mes-titulo" class="text-center fw-bold small mb-2"></div>
-                        <div class="d-grid text-center small fw-bold text-muted mb-1" style="grid-template-columns: repeat(7, 1fr);">
-                            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
-                        </div>
-                        <div id="cal-grid" class="d-grid text-center small" style="grid-template-columns: repeat(7, 1fr); gap: 3px;"></div>
-                    </div>
+                    <div id="trip-calendar"></div>
                 </div>
 
                 @* 3. Tipo, Estado y Visibilidad *@
@@ -309,13 +303,12 @@
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
             crossorigin=""></script>
     <script src="~/js/destination-map.js" asp-append-version="true"></script>
+    <script src="~/js/trip-calendar.js" asp-append-version="true"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             const fInicio = document.getElementById("input-fecha-inicio");
             const fFin = document.getElementById("input-fecha-fin");
             const labelFechas = document.getElementById("label-fechas");
-            const calGrid = document.getElementById("cal-grid");
-            const calTitulo = document.getElementById("cal-mes-titulo");
 
             const destinosContainer = document.getElementById("destinos-container");
             const btnAddDestino = document.getElementById("btn-add-destino");
@@ -363,43 +356,14 @@
 
             // 3. Calendario visual y sincronización de fechas
             function renderCalendario() {
-                if (!fInicio.value) return;
-                const d1 = new Date(fInicio.value + "T00:00:00");
-                const d2 = fFin.value ? new Date(fFin.value + "T00:00:00") : d1;
-
-                const fmt = (d) => d.toLocaleDateString("es-ES");
-                labelFechas.textContent = fFin.value
-                    ? `De: ${fmt(d1)} - Hasta: ${fmt(d2)}`
-                    : `De: ${fmt(d1)}`;
-
-                const year = d1.getFullYear();
-                const month = d1.getMonth();
-                const meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-                calTitulo.textContent = `${meses[month]} ${year}`;
-
-                calGrid.innerHTML = "";
-                const firstDay = new Date(year, month, 1).getDay();
-                const offset = firstDay === 0 ? 6 : firstDay - 1;
-                const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-                for (let i = 0; i < offset; i++) calGrid.appendChild(document.createElement("span"));
-                for (let day = 1; day <= daysInMonth; day++) {
-                    const current = new Date(year, month, day);
-                    const cell = document.createElement("span");
-                    cell.textContent = day;
-                    cell.className = "py-1 rounded";
-                    if (current >= d1 && current <= d2) {
-                        cell.style.backgroundColor = "#ffde97";
-                        cell.classList.add("fw-bold", "text-dark");
-                    }
-                    calGrid.appendChild(cell);
-                }
-
+                const d1 = fInicio.value ? new Date(fInicio.value + "T00:00:00") : null;
+                const d2 = fFin.value ? new Date(fFin.value + "T00:00:00") : null;
+                const fmt = (d) => d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+                labelFechas.textContent = d1 && d2 && d2 > d1
+                    ? `${fmt(d1)} → ${fmt(d2)}`
+                    : d1 ? fmt(d1) : "Elige las fechas";
                 actualizarSelectoresDias();
             }
-
-            fInicio?.addEventListener("change", renderCalendario);
-            fFin?.addEventListener("change", renderCalendario);
 
             // 4. Sincronizar lista de destinos con la cabecera y los desplegables de actividades
             function sincronizarDestinos() {
@@ -470,6 +434,7 @@
 
             btnAddDestino?.addEventListener("click", function () {
                 const idx = destinosContainer.querySelectorAll(".destino-card").length;
+                const prevSalida = destinosContainer.querySelector(".destino-card:last-child .input-destino-salida")?.value || fInicio.value;
                 const hasCatalogo = catalogoTemplate && catalogoTemplate.content.querySelectorAll("option").length > 1;
                 const catalogoHtml = hasCatalogo
                     ? `<div class="mb-2"><select name="Destinos[${idx}].DestinoId" class="form-select form-select-sm select-destino-catalogo">${catalogoTemplate.innerHTML}</select></div>`
@@ -497,7 +462,7 @@
                     <div class="row g-2">
                         <div class="col-6">
                             <label class="form-label mb-1 text-muted small">Llegada:</label>
-                            <input type="date" name="Destinos[${idx}].FechaLlegada" value="${fInicio.value}" class="form-control form-control-sm input-destino-llegada" />
+                            <input type="date" name="Destinos[${idx}].FechaLlegada" value="${prevSalida}" class="form-control form-control-sm input-destino-llegada" />
                         </div>
                         <div class="col-6">
                             <label class="form-label mb-1 text-muted small">Salida:</label>
@@ -575,8 +540,14 @@
 
             // Inicializar estado al cargar
             inputPresupuesto?.dispatchEvent(new Event("input"));
-            renderCalendario();
             sincronizarDestinos();
+            window.DSMTripCalendar?.init({
+                root: document.getElementById("trip-calendar"),
+                inicio: fInicio,
+                fin: fFin,
+                destinosContainer: destinosContainer,
+                onChange: renderCalendario
+            });
         });
     </script>
 }
