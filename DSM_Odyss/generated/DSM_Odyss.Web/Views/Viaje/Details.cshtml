@@ -87,17 +87,17 @@
         <div class="alert alert-success py-2 small mb-4">@okViaje</div>
     }
 
-    @* ===== Portada: collage si existe (solo el autor), si no, imagen genérica ===== *@
-    <div class="viaje-hero mb-4">
-        @if (Model.EsPropietario && !string.IsNullOrWhiteSpace(Model.CollageUrl))
-        {
-            <img src="@Model.CollageUrl" alt="Collage de @Model.Titulo" />
-        }
-        else
-        {
-            <i class="bi bi-image" style="font-size: 4rem;"></i>
-        }
-    </div>
+        @* ===== Portada: collage si existe (la ve cualquiera que pueda ver el viaje), si no, imagen genérica ===== *@
+        <div class="viaje-hero mb-4">
+            @if (!string.IsNullOrWhiteSpace(Model.CollageUrl))
+            {
+                <img src="@Model.CollageUrl" alt="Collage de @Model.Titulo" />
+            }
+            else
+            {
+                <i class="bi bi-image" style="font-size: 4rem;"></i>
+            }
+        </div>
 
     @* ===== Cabecera del viaje: Título a la izquierda, datos clave a la derecha ===== *@
     <div class="row g-4 align-items-center mb-4">

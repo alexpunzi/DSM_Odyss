@@ -76,7 +76,8 @@ public partial class ClienteController : Controller
                 {
                     Id = v.Id,
                     Titulo = v.Titulo,
-                    FechaInicio = v.FechaInicio
+                    FechaInicio = v.FechaInicio,
+                    CollageUrl = v.Collages?.UrlImagen
                 })
                 .ToList(),
 

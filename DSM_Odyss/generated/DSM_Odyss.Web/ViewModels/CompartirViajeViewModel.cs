@@ -25,4 +25,5 @@ public class ViajeCompartidoItem
     public string Titulo { get; set; } = string.Empty;
     public DateTime FechaInicio { get; set; }
     public string Autor { get; set; } = string.Empty;
+    public string? CollageUrl { get; set; }   // portada del viaje
 }

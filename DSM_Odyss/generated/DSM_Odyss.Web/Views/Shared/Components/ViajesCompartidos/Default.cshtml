@@ -13,8 +13,15 @@
             <div class="col">
                 <a asp-controller="Viaje" asp-action="Details" asp-route-id="@viaje.Id"
                    class="tarjeta-enlace card border rounded-3 h-100">
-                    <div class="imagen-vacia rounded-top-3" style="height: 130px;">
-                        <i class="bi bi-image fs-1"></i>
+                    <div class="imagen-vacia rounded-top-3 overflow-hidden" style="height: 130px;">
+                        @if (!string.IsNullOrWhiteSpace(viaje.CollageUrl))
+                        {
+                            <img src="@viaje.CollageUrl" alt="Portada de @viaje.Titulo" class="w-100 h-100 object-fit-cover" />
+                        }
+                        else
+                        {
+                            <i class="bi bi-image fs-1"></i>
+                        }
                     </div>
                     <div class="card-body p-2">
                         <div class="fw-semibold small text-truncate">@viaje.Titulo</div>

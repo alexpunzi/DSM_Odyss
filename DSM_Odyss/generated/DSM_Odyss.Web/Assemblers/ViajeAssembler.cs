@@ -21,6 +21,8 @@ public static class ViajeAssembler
             CarpetasLabel = entity.Carpetas is null ? null : Convert.ToString(entity.Carpetas.Nombre, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
             CollagesId = entity.Collages?.Id,
             CollagesLabel = entity.Collages is null ? null : $"Collage #{entity.Collages.Id}",
+            // Portada del viaje (collage) para las tarjetas de los listados.
+            CollageUrl = entity.Collages?.UrlImagen,
         };
     /*PROTECTED REGION END*/
 

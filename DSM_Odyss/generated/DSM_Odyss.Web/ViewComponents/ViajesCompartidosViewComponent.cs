@@ -32,7 +32,8 @@ public class ViajesCompartidosViewComponent : ViewComponent
                 Id = v.Id,
                 Titulo = v.Titulo,
                 FechaInicio = v.FechaInicio,
-                Autor = clientes.FirstOrDefault(c => c.Viajes.Any(x => x.Id == v.Id))?.User ?? "desconocido"
+                Autor = clientes.FirstOrDefault(c => c.Viajes.Any(x => x.Id == v.Id))?.User ?? "desconocido",
+                CollageUrl = v.Collages?.UrlImagen
             })
             .ToList();
 

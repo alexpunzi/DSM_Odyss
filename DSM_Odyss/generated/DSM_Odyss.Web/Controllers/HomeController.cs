@@ -27,7 +27,13 @@ public sealed class HomeController : Controller
 
         var busqueda = q?.Trim();
         var viajesFiltrados = string.IsNullOrWhiteSpace(busqueda)
+            // Sin búsqueda: los 8 más populares (más reseñas y, si empatan, mejor puntuación media).
             ? viajesPublicos
+                .OrderByDescending(v => v.Resenas.Count)
+                .ThenByDescending(v => v.Resenas.Any() ? v.Resenas.Average(r => r.Puntuacion) : 0)
+                .Take(8)
+                .ToList()
+            // Con búsqueda: todos los viajes que coinciden con el texto.
             : viajesPublicos
                 .Where(v => !string.IsNullOrWhiteSpace(v.Titulo) &&
                             v.Titulo.Contains(busqueda, StringComparison.OrdinalIgnoreCase))
