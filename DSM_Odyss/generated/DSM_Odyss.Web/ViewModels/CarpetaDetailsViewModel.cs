@@ -42,4 +42,5 @@ public sealed class CarpetaUsuarioItemViewModel
     public int Id { get; set; }
     public string Usuario { get; set; } = string.Empty;
     public string NombreCompleto { get; set; } = string.Empty;
+    public string? FotoPerfil { get; set; }
 }

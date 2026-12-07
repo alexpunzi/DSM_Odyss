@@ -150,7 +150,8 @@ public partial class CarpetaController
             context.Carpeta.CompartidoConEdicion.Remove(target);
 
         await unitOfWork.CarpetaRepository.SaveAsync(context.Carpeta);
-        return RedirectToAction(nameof(Details), new { id = carpetaId });
+        TempData["CompartirMsg"] = $"Permiso guardado para @{target.User}.";
+        return RedirectToAction(nameof(Compartir), new { id = carpetaId });
     }
 
     [HttpPost]
@@ -169,7 +170,8 @@ public partial class CarpetaController
         context.Carpeta.CompartidoConEdicion.Remove(target);
         target.CarpetasCompartidas.Remove(context.Carpeta);
         await unitOfWork.CarpetaRepository.SaveAsync(context.Carpeta);
-        return RedirectToAction(nameof(Details), new { id = carpetaId });
+        TempData["CompartirMsg"] = "Acceso retirado.";
+        return RedirectToAction(nameof(Compartir), new { id = carpetaId });
     }
 
     [HttpPost]
@@ -184,7 +186,19 @@ public partial class CarpetaController
 
         context.Carpeta.PublicShareToken = CreateShareToken();
         await unitOfWork.CarpetaRepository.SaveAsync(context.Carpeta);
-        return RedirectToAction(nameof(Details), new { id = carpetaId });
+        TempData["CompartirMsg"] = "Enlace regenerado: el anterior ya no funciona.";
+        return RedirectToAction(nameof(Compartir), new { id = carpetaId });
+    }
+
+    // GET /Carpeta/Compartir/5?q=ana → página para compartir la carpeta (igual que compartir un viaje).
+    // Reutiliza los datos que prepara Details (personas con acceso, búsqueda y enlace público).
+    [HttpGet]
+    public async Task<IActionResult> Compartir(int id, string? q)
+    {
+        var resultado = await Details(id, null, q);
+        if (resultado is not ViewResult { Model: DSM_Odyss.Web.ViewModels.CarpetaDetailsViewModel model }) return resultado;
+        if (!model.EsPropietario) return Forbid();   // solo el propietario comparte
+        return View(model);
     }
 
     private async Task<CarpetaContext?> LoadCarpetaContextAsync(IUnitOfWork unitOfWork, int id)

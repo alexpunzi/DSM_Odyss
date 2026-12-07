@@ -176,7 +176,8 @@ public partial class CarpetaController : Controller
                 {
                     Id = cliente.Id,
                     Usuario = cliente.User,
-                    NombreCompleto = $"{cliente.Nombre} {cliente.Apellidos}".Trim()
+                    NombreCompleto = $"{cliente.Nombre} {cliente.Apellidos}".Trim(),
+                    FotoPerfil = cliente.FotoPerfil
                 })
                 .ToList();
         }

@@ -43,10 +43,10 @@
         <div class="d-flex align-items-center gap-2">
             @if (Model.EsPropietario)
             {
-                <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" id="toggleSharePanel"
-                        aria-controls="sharePanel" aria-expanded="true" title="Mostrar u ocultar panel de compartir">
+                @* Compartir: página propia, igual que compartir un viaje *@
+                <a asp-action="Compartir" asp-route-id="@Model.Id" class="btn btn-outline-dark btn-sm rounded-pill px-3" title="Compartir carpeta">
                     <i class="bi bi-share me-1"></i>Compartir
-                </button>
+                </a>
             }
             @if (Model.PuedeEditar)
             {
@@ -76,7 +76,7 @@
     <div class="row g-4 align-items-start">
 
         @* ===== COLUMNA IZQUIERDA (8 cols): Collage y Galería multimedia ===== *@
-        <div class="col-12 @(Model.PuedeEditar || Model.EsPropietario ? "col-lg-8" : "col-12") d-flex flex-column gap-4">
+        <div class="col-12 @(Model.PuedeEditar ? "col-lg-8" : "col-12") d-flex flex-column gap-4">
 
             @if (!string.IsNullOrWhiteSpace(Model.CollageUrl) || Model.AutoGenerateCollage)
             {
@@ -184,8 +184,8 @@
             </section>
         </div>
 
-        @* ===== COLUMNA DERECHA (4 cols): Subir recuerdos y Compartir carpeta ===== *@
-        @if (Model.PuedeEditar || Model.EsPropietario)
+        @* ===== COLUMNA DERECHA (4 cols): Subir recuerdos ===== *@
+        @if (Model.PuedeEditar)
         {
             <div class="col-12 col-lg-4 d-flex flex-column gap-4">
 
@@ -209,102 +209,6 @@
                     </form>
                 }
 
-                @if (Model.EsPropietario)
-                {
-                    <section id="sharePanel" class="card p-4" aria-label="Compartir carpeta">
-                        <h2 class="h5 fw-bold mb-3"><i class="bi bi-people me-2"></i>Compartir carpeta</h2>
-
-                        <form asp-action="Details" asp-route-id="@Model.Id" method="get" class="mb-3">
-                            <label for="userSearch" class="form-label visually-hidden">Buscar usuarios</label>
-                            <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                                <input id="userSearch" name="q" value="@Model.Busqueda" class="form-control" placeholder="Buscar por usuario o nombre" minlength="2" />
-                                <button class="btn btn-outline-secondary" type="submit">Buscar</button>
-                            </div>
-                        </form>
-
-                        @if (Model.ResultadosBusqueda.Count > 0)
-                        {
-                            <div class="d-flex flex-column gap-2 mb-3">
-                                @foreach (var usuario in Model.ResultadosBusqueda)
-                                {
-                                    <form asp-action="ActualizarPermiso" method="post" class="p-2 bg-light d-flex flex-wrap align-items-center gap-2">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="carpetaId" value="@Model.Id" />
-                                        <input type="hidden" name="clienteId" value="@usuario.Id" />
-                                        <div class="flex-grow-1" style="min-width: 0;">
-                                            <div class="fw-semibold small text-truncate">@@@usuario.Usuario</div>
-                                            <div class="small text-muted text-truncate">@usuario.NombreCompleto</div>
-                                        </div>
-                                        <select name="puedeEditar" class="form-select form-select-sm" style="width:auto" aria-label="Permiso para @usuario.Usuario">
-                                            <option value="false">Solo ver</option>
-                                            <option value="true">Editar</option>
-                                        </select>
-                                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Compartir</button>
-                                    </form>
-                                }
-                            </div>
-                        }
-                        else if (!string.IsNullOrWhiteSpace(Model.Busqueda))
-                        {
-                            <p class="small text-muted">No se encontraron usuarios para esa búsqueda.</p>
-                        }
-
-                        @if (Model.Compartidos.Count > 0)
-                        {
-                            <h3 class="h6 fw-bold mt-2 mb-2">Personas con acceso</h3>
-                            <div class="d-flex flex-column gap-2 mb-3">
-                                @foreach (var compartido in Model.Compartidos)
-                                {
-                                    <div class="p-2 bg-light d-flex flex-wrap align-items-center gap-2">
-                                        <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(compartido.Id, compartido.FotoPerfil, 24, compartido.Usuario)" />
-                                        <span class="flex-grow-1 small fw-medium text-truncate">@@@compartido.Usuario</span>
-                                        <form asp-action="ActualizarPermiso" method="post" class="d-flex align-items-center gap-1">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="carpetaId" value="@Model.Id" />
-                                            <input type="hidden" name="clienteId" value="@compartido.Id" />
-                                            <select name="puedeEditar" class="form-select form-select-sm" aria-label="Cambiar permiso de @compartido.Usuario">
-                                                <option value="false" selected="@(!compartido.PuedeEditar)">Solo ver</option>
-                                                <option value="true" selected="@compartido.PuedeEditar">Editar</option>
-                                            </select>
-                                            <button type="submit" class="btn btn-sm btn-outline-dark">Guardar</button>
-                                        </form>
-                                        <form asp-action="QuitarCompartido" method="post">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="carpetaId" value="@Model.Id" />
-                                            <input type="hidden" name="clienteId" value="@compartido.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Quitar a @compartido.Usuario">
-                                                <i class="bi bi-person-x"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                }
-                            </div>
-                        }
-
-                        <hr class="my-3" />
-                        <h3 class="h6 fw-bold mb-2">Enlace público de solo lectura</h3>
-                        <div class="input-group input-group-sm">
-                            <input id="shareUrl" type="url" class="form-control bg-white" value="@Model.EnlacePublico" readonly aria-label="Enlace público de la carpeta" />
-                            <button id="copyShareUrl" class="btn btn-outline-dark" type="button">
-                                <i class="bi bi-copy me-1"></i>Copiar
-                            </button>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-2">
-                            <span id="copyStatus" class="small text-muted" role="status">Acceso de lectura con enlace.</span>
-                            <form asp-action="RevocarEnlace" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="carpetaId" value="@Model.Id" />
-                                <button type="submit" class="btn btn-sm btn-link text-danger p-0">Regenerar</button>
-                            </form>
-                        </div>
-                        <div class="text-end mt-2">
-                            <button id="nativeShare" type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" aria-label="Compartir enlace">
-                                <i class="bi bi-send me-1"></i>Enviar enlace
-                            </button>
-                        </div>
-                    </section>
-                }
             </div>
         }
     </div>
@@ -440,45 +344,6 @@
                         }
                     })();
                 }
-            }
-
-            const toggle = document.getElementById("toggleSharePanel");
-            const panel = document.getElementById("sharePanel");
-            if (toggle && panel) {
-                toggle.addEventListener("click", () => {
-                    const isHidden = panel.classList.toggle("d-none");
-                    toggle.setAttribute("aria-expanded", String(!isHidden));
-                });
-            }
-
-            const urlInput = document.getElementById("shareUrl");
-            const copyButton = document.getElementById("copyShareUrl");
-            const status = document.getElementById("copyStatus");
-            if (urlInput && copyButton && status) {
-                copyButton.addEventListener("click", async () => {
-                    try {
-                        await navigator.clipboard.writeText(urlInput.value);
-                        status.textContent = "Enlace copiado.";
-                    } catch {
-                        urlInput.select();
-                        status.textContent = "Copia el enlace seleccionado.";
-                    }
-                });
-            }
-
-            const shareButton = document.getElementById("nativeShare");
-            if (shareButton && urlInput) {
-                shareButton.addEventListener("click", async () => {
-                    if (navigator.share) {
-                        try {
-                            await navigator.share({ title: document.title, url: urlInput.value });
-                        } catch {
-                            if (status) status.textContent = "No se pudo abrir el menú para compartir.";
-                        }
-                    } else if (copyButton) {
-                        copyButton.click();
-                    }
-                });
             }
 
             // Confirmación de borrado de archivo
