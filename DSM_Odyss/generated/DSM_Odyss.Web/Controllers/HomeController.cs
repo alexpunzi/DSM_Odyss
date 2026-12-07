@@ -39,23 +39,7 @@ public sealed class HomeController : Controller
                             v.Titulo.Contains(busqueda, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-        var viajesVm = viajesFiltrados.Select(v =>
-        {
-            var cliente = clientes.FirstOrDefault(c => c.Viajes.Any(viaje => viaje.Id == v.Id));
-            var autorNombre = cliente is null
-                ? string.Empty
-                : $"{cliente.Nombre} {cliente.Apellidos}".Trim();
-
-            return new ViajePopularItemViewModel
-            {
-                Id = v.Id,
-                Titulo = v.Titulo ?? string.Empty,
-                AutorNombre = string.IsNullOrWhiteSpace(autorNombre) ? "Viajero" : autorNombre,
-                AutorId = cliente?.Id ?? 0,
-                AutorFoto = cliente?.FotoPerfil,
-                ImagenUrl = v.Collages?.UrlImagen
-            };
-        }).ToList();
+        var viajesVm = viajesFiltrados.Select(v => ToTarjetaViaje(v, clientes)).ToList();
 
         var destinosCatalogo = (await unitOfWork.DestinoRepository.ReadAllAsync()).ToList();
         var paradasDestino = (await unitOfWork.ParadaDestinoRepository.ReadAllAsync()).ToList();
@@ -97,6 +81,55 @@ public sealed class HomeController : Controller
         };
 
         return View(model);
+    }
+
+    // GET /Home/Destino/5 → viajes públicos que pasan por ese destino (flecha del "Top 10 destinos").
+    public async Task<IActionResult> Destino(int id)
+    {
+        await using var unitOfWork = _unitOfWorkFactory.Create();
+        var destino = await unitOfWork.DestinoRepository.ReadAsync(id);
+        if (destino is null) return NotFound();
+
+        // Viajes que tienen alguna parada en este destino.
+        var viajeIds = (await unitOfWork.ParadaDestinoRepository.ReadAllAsync())
+            .Where(p => p.Destino?.Id == id && p.Viaje != null)
+            .Select(p => p.Viaje!.Id)
+            .ToHashSet();
+
+        // De ellos, solo los públicos, ordenados como en la Home (más reseñas y mejor puntuación primero).
+        var viajes = (await _viajeService.ViajesPublicosAsync())
+            .Where(v => viajeIds.Contains(v.Id))
+            .OrderByDescending(v => v.Resenas.Count)
+            .ThenByDescending(v => v.Resenas.Any() ? v.Resenas.Average(r => r.Puntuacion) : 0)
+            .ToList();
+
+        var clientes = (await unitOfWork.ClienteRepository.ReadAllAsync()).ToList();
+        var model = new DestinoViajesViewModel
+        {
+            Ciudad = destino.Ciudad,
+            Pais = destino.Pais,
+            Viajes = viajes.Select(v => ToTarjetaViaje(v, clientes)).ToList()
+        };
+        return View(model);
+    }
+
+    // Tarjeta de viaje de la Home y de la página de un destino: portada, título y autor con su foto.
+    private static ViajePopularItemViewModel ToTarjetaViaje(DSM_Odyss.Domain.Entities.Viaje v, List<DSM_Odyss.Domain.Entities.Cliente> clientes)
+    {
+        var cliente = clientes.FirstOrDefault(c => c.Viajes.Any(viaje => viaje.Id == v.Id));
+        var autorNombre = cliente is null
+            ? string.Empty
+            : $"{cliente.Nombre} {cliente.Apellidos}".Trim();
+
+        return new ViajePopularItemViewModel
+        {
+            Id = v.Id,
+            Titulo = v.Titulo ?? string.Empty,
+            AutorNombre = string.IsNullOrWhiteSpace(autorNombre) ? "Viajero" : autorNombre,
+            AutorId = cliente?.Id ?? 0,
+            AutorFoto = cliente?.FotoPerfil,
+            ImagenUrl = v.Collages?.UrlImagen
+        };
     }
 
     public IActionResult Privacy() => View();

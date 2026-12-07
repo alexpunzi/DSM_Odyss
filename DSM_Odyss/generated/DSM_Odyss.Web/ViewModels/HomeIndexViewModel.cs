@@ -7,6 +7,17 @@ public sealed class HomeIndexViewModel
     public List<DestinoPopularItemViewModel> TopDestinosPopulares { get; set; } = new();
 }
 
+// Página de un destino: los viajes públicos que pasan por él.
+public sealed class DestinoViajesViewModel
+{
+    public string? Ciudad { get; set; }
+    public string? Pais { get; set; }
+    public string Nombre => !string.IsNullOrWhiteSpace(Ciudad) && !string.IsNullOrWhiteSpace(Pais)
+        ? $"{Ciudad}, {Pais}"
+        : (!string.IsNullOrWhiteSpace(Ciudad) ? Ciudad! : (string.IsNullOrWhiteSpace(Pais) ? "Destino" : Pais!));
+    public List<ViajePopularItemViewModel> Viajes { get; set; } = new();
+}
+
 public sealed class ViajePopularItemViewModel
 {
     public int Id { get; set; }
