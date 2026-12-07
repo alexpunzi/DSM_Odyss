@@ -91,8 +91,12 @@
                             </a>
 
                             <a asp-controller="Cliente" asp-action="Details" asp-route-id="@User.Identity?.Name"
-                               class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Mi perfil">
-                                <i class="bi bi-person me-1"></i>@nombreMostrar
+                               class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1" title="Mi perfil">
+                                @* Foto de perfil; si el usuario no tiene, la imagen falla y se muestra el icono *@
+                                <img src="@Url.Action("Foto", "Cliente", new { id = User.Identity?.Name })" alt=""
+                                     class="rounded-circle object-fit-cover" style="width: 20px; height: 20px;"
+                                     onerror="this.nextElementSibling.classList.remove('d-none'); this.remove();" />
+                                <i class="bi bi-person d-none"></i>@nombreMostrar
                             </a>
 
                             <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">

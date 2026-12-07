@@ -21,6 +21,9 @@
     <property name="Email" type="String">
       <column name="email" not-null="true"/>
     </property>
+    <property name="FotoPerfil" type="String">
+      <column name="fotoPerfil" not-null="false"/>
+    </property>
     <property name="FechaNacimiento" type="Date">
       <column name="fechaNacimiento" sql-type="date" not-null="true"/>
     </property>

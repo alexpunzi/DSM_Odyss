@@ -257,7 +257,7 @@
                                 @foreach (var compartido in Model.Compartidos)
                                 {
                                     <div class="p-2 bg-light d-flex flex-wrap align-items-center gap-2">
-                                        <i class="bi bi-person-circle"></i>
+                                        <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(compartido.Id, compartido.FotoPerfil, 24, compartido.Usuario)" />
                                         <span class="flex-grow-1 small fw-medium text-truncate">@@@compartido.Usuario</span>
                                         <form asp-action="ActualizarPermiso" method="post" class="d-flex align-items-center gap-1">
                                             @Html.AntiForgeryToken()

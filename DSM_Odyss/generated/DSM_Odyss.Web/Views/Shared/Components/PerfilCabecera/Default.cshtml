@@ -8,6 +8,15 @@
         display: inline-flex; align-items: center; justify-content: center;
         border: 2px solid #495057; border-radius: 50%;
         font-size: 2.4rem; color: inherit;
+        overflow: hidden;
+    }
+    .perfil-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .perfil-avatar-wrap { position: relative; flex-shrink: 0; }
+    .perfil-avatar-camara {
+        position: absolute; right: -4px; bottom: -4px;
+        width: 28px; height: 28px; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 50%; font-size: .8rem;
     }
     .perfil-campana {
         position: relative;
@@ -40,9 +49,24 @@
 
 @* Foto + nombre de usuario (+ nº de viajes y campana si no es compacta) *@
 <div class="d-flex align-items-center gap-3">
-    <a asp-controller="Cliente" asp-action="Details" class="perfil-avatar text-decoration-none" title="Mi perfil">
-        <i class="bi bi-person"></i>
-    </a>
+    <div class="perfil-avatar-wrap">
+        <a asp-controller="Cliente" asp-action="Details" class="perfil-avatar text-decoration-none" title="Mi perfil">
+            @if (!string.IsNullOrWhiteSpace(Model.FotoUrl))
+            {
+                <img src="@Model.FotoUrl" alt="Foto de perfil de @Model.Username" />
+            }
+            else
+            {
+                <i class="bi bi-person"></i>
+            }
+        </a>
+        @if (!Model.Compacta)
+        {
+            <a asp-controller="Cliente" asp-action="CambiarFoto" class="perfil-avatar-camara btn btn-dark border border-2 border-white" title="Cambiar foto de perfil">
+                <i class="bi bi-camera"></i>
+            </a>
+        }
+    </div>
     <div>
         <div class="fs-5 fw-semibold">@@@Model.Username</div>
         @if (!Model.Compacta)
@@ -60,6 +84,7 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item small" asp-controller="Cliente" asp-action="ConfigurarNotificaciones"><i class="bi bi-bell me-2"></i>Configurar notificaciones</a></li>
+                <li><a class="dropdown-item small" asp-controller="Cliente" asp-action="CambiarFoto"><i class="bi bi-camera me-2"></i>Cambiar foto de perfil</a></li>
                 <li><a class="dropdown-item small" asp-controller="Cliente" asp-action="CambiarPassword"><i class="bi bi-key me-2"></i>Cambiar contraseña</a></li>
                 <li><a class="dropdown-item small" asp-controller="Home" asp-action="Consultas"><i class="bi bi-funnel me-2"></i>Consultas y filtros</a></li>
             </ul>

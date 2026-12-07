@@ -41,6 +41,7 @@ package "ModeloDeDominio_Odyss" {
     -fechaNacimiento: Date
     -canalNotificacion: CanalNotificacion
     -recibirRecordatorios: bool
+    -fotoPerfil: string [0..1]
     --
     +crearCliente(p_user: string, p_password: string <<password>>, p_nombre: string, p_apellidos: string, p_email: string, p_fechaNacimiento: Date, p_canalNotificacion: CanalNotificacion, p_recibirRecordatorios: bool, p_checklist_oid: long <<oid>>, p_recordatorio_oid: long <<oid>>): Cliente <<New>>
     +borrarCliente(p_oid: long <<oid>>): void <<Destroy>>
@@ -51,6 +52,7 @@ package "ModeloDeDominio_Odyss" {
     +agregarContacto(p_oid: long <<oid>>, p_contacto_oid: long <<oid>>, p_alias: string): void <<Custom>>
     +cambiarPassword(p_oid: long <<oid>>, p_oldPass: string <<password>>, p_newPass: string <<password>>): bool <<Custom>>
     +configurarNotificaciones(p_oid: long <<oid>>, p_canal: CanalNotificacion, p_recibirRecordatorios: bool): void <<Custom>>
+    +cambiarFotoPerfil(p_oid: long <<oid>>, p_rutaFoto: string): void <<Custom>>
   }
 
   class Estadisticas {

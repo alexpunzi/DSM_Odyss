@@ -15,6 +15,7 @@ public partial class Cliente
     public virtual DateTime FechaNacimiento { get; set; }
     public virtual CanalNotificacion CanalNotificacion { get; set; }
     public virtual bool RecibirRecordatorios { get; set; }
+    public virtual string? FotoPerfil { get; set; }
     public virtual IList<Cliente> Contactos { get; set; } = new List<Cliente>();
     public virtual IList<Cliente> ContactosInversos { get; set; } = new List<Cliente>();
     public virtual IList<Estadisticas> Estadisticas { get; set; } = new List<Estadisticas>();

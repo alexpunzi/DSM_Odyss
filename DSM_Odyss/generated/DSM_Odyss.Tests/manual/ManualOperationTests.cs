@@ -183,6 +183,12 @@ public sealed class ManualOperationTests
             Assert.Equal(CanalNotificacion.sms, clienteActualizado.CanalNotificacion);
             Assert.False(clienteActualizado.RecibirRecordatorios);
 
+            // Foto de perfil: se guarda solo el nombre del archivo; una ruta vacía la quita.
+            await clienteService.CambiarFotoPerfilAsync(propietario.Id, "perfil-prueba.jpg");
+            Assert.Equal("perfil-prueba.jpg", (await unitOfWork.ClienteRepository.ReadAsync(propietario.Id))?.FotoPerfil);
+            await clienteService.CambiarFotoPerfilAsync(propietario.Id, string.Empty);
+            Assert.Null((await unitOfWork.ClienteRepository.ReadAsync(propietario.Id))?.FotoPerfil);
+
             Tarea tarea = new() { Descripcion = "Finish itinerary", Completada = false };
             await unitOfWork.TareaRepository.SaveAsync(tarea);
             await new TareaService(unitOfWork).CambiarEstadoTareaAsync(tarea.Id, true);

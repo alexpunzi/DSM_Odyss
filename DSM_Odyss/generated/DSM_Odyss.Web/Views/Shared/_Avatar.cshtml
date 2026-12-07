@@ -1,0 +1,14 @@
+@model DSM_Odyss.Web.ViewModels.AvatarViewModel
+@* Miniatura de la foto de perfil. Uso: <partial name="_Avatar" model="new AvatarViewModel(id, foto, 28, usuario)" /> *@
+@if (!string.IsNullOrWhiteSpace(Model.FotoPerfil))
+{
+    <img src="@Url.Action("Foto", "Cliente", new { id = Model.ClienteId, v = Model.FotoPerfil })"
+         alt="Foto de perfil de @Model.Usuario"
+         class="rounded-circle object-fit-cover flex-shrink-0 border"
+         style="width: @(Model.Tamano)px; height: @(Model.Tamano)px;" />
+}
+else
+{
+    <i class="bi bi-person-circle text-muted flex-shrink-0"
+       style="font-size: @(Model.Tamano)px; line-height: 1;" aria-hidden="true"></i>
+}

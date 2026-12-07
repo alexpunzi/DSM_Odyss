@@ -33,6 +33,7 @@ public sealed class CarpetaCompartidoItemViewModel
 {
     public int Id { get; set; }
     public string Usuario { get; set; } = string.Empty;
+    public string? FotoPerfil { get; set; }
     public bool PuedeEditar { get; set; }
 }
 

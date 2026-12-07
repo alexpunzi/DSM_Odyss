@@ -167,6 +167,8 @@ public class ResenaDeViajeItem
 {
     public int Id { get; set; }
     public string Autor { get; set; } = string.Empty;
+    public int AutorId { get; set; }
+    public string? AutorFoto { get; set; }     // foto de perfil del autor de la reseña
     public int Puntuacion { get; set; }
     public string Comentario { get; set; } = string.Empty;
     public DateTime Fecha { get; set; }

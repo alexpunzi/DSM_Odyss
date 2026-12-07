@@ -149,6 +149,9 @@ static void EnsureClienteOwnershipSchema(SQLiteConnection connection)
 {
     MigrarPropietario(connection, "Checklist", "FK_Cliente_checklists", "FK_Checklist_propietarios");
     MigrarPropietario(connection, "Recordatorio", "FK_Cliente_recordatorios", "FK_Recordatorio_recordatorios");
+
+    // Foto de perfil (atributo fotoPerfil de Cliente): en bases de datos antiguas se añade la columna.
+    EnsureColumnExists(connection, "Cliente", "fotoPerfil", "TEXT NULL");
 }
 
 static void MigrarPropietario(SQLiteConnection connection, string tabla, string columnaNueva, string columnaAntiguaEnCliente)

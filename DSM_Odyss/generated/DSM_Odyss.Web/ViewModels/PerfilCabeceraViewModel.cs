@@ -7,6 +7,9 @@ public class PerfilCabeceraViewModel
     public string Username { get; set; } = string.Empty;
     public int TotalViajes { get; set; }
 
+    // URL de la foto de perfil, o null si el usuario no tiene (se muestra el icono por defecto).
+    public string? FotoUrl { get; set; }
+
     // Recordatorios pendientes del usuario (globo rojo de la campana).
     public int NotificacionesPendientes { get; set; }
 

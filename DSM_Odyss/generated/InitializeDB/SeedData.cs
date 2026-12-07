@@ -540,6 +540,24 @@ public static class SeedData
             await PortadaAsync(nuevaYork, "nueva-york");
             await PortadaAsync(amsterdam, "amsterdam");
 
+            // ---------- 9. Fotos de perfil ----------
+            // Operación custom cambiarFotoPerfil: el cliente guarda solo el nombre del archivo (App_Data/uploads).
+            async Task FotoPerfilAsync(Cliente cliente)
+            {
+                var nombre = $"seed-perfil-{cliente.User}.jpg";
+                if (!File.Exists(Path.Combine(carpetaUploads, nombre)))
+                {
+                    Console.WriteLine($"[AVISO] No se encuentra {nombre}: {cliente.User} se queda sin foto de perfil.");
+                    return;
+                }
+                await clienteService.CambiarFotoPerfilAsync(cliente.Id, nombre);
+            }
+
+            await FotoPerfilAsync(aitana);
+            await FotoPerfilAsync(juana);
+            await FotoPerfilAsync(trinity);
+            await FotoPerfilAsync(alex);
+
             Console.WriteLine("Datos de inicio creados. Usuarios: aitana, juana, trinity, alex (contraseña Odyss1234!).");
             /*PROTECTED REGION END*/
         }

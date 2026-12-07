@@ -51,6 +51,8 @@ public sealed class HomeController : Controller
                 Id = v.Id,
                 Titulo = v.Titulo ?? string.Empty,
                 AutorNombre = string.IsNullOrWhiteSpace(autorNombre) ? "Viajero" : autorNombre,
+                AutorId = cliente?.Id ?? 0,
+                AutorFoto = cliente?.FotoPerfil,
                 ImagenUrl = v.Collages?.UrlImagen
             };
         }).ToList();

@@ -15,3 +15,8 @@ obj/
 
 # Logs
 logs/
+
+# Archivos subidos desde la web (fotos de carpetas, fotos de perfil): cada uno tiene los suyos.
+# Solo se suben al repositorio las fotos de los datos de ejemplo (seed-*).
+DSM_Odyss.Web/App_Data/uploads/*
+!DSM_Odyss.Web/App_Data/uploads/seed-*

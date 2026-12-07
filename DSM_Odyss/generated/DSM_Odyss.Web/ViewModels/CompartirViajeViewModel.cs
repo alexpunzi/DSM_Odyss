@@ -16,6 +16,7 @@ public class UsuarioCompartirItem
     public int Id { get; set; }
     public string Usuario { get; set; } = string.Empty;
     public string NombreCompleto { get; set; } = string.Empty;
+    public string? FotoPerfil { get; set; }
 }
 
 // Tarjeta de un viaje que otro usuario ha compartido contigo.

@@ -12,6 +12,8 @@ public sealed class ViajePopularItemViewModel
     public int Id { get; set; }
     public string Titulo { get; set; } = string.Empty;
     public string AutorNombre { get; set; } = string.Empty;
+    public int AutorId { get; set; }
+    public string? AutorFoto { get; set; }     // foto de perfil del autor
     public string? ImagenUrl { get; set; }
 }
 

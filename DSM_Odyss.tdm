@@ -40,6 +40,7 @@ ConceptualModel DSM_Odyss {
             private fechaNacimiento: Date (1, 1); 
             private canalNotificacion : CanalNotificacion (1, 1); 
             private recibirRecordatorios: Boolean (1, 1);
+            private fotoPerfil : String (0, 1); // nombre del archivo de la foto de perfil (App_Data/uploads)
         }
         
         operations
@@ -65,6 +66,7 @@ ConceptualModel DSM_Odyss {
             public agregarContacto::Custom (p_oid : OID -> Cliente, p_contacto_oid : OID -> Cliente, p_alias : String) : Void; 
             public cambiarPassword::Custom (p_oid : OID -> Cliente, p_oldPass : Password, p_newPass : Password) : Boolean;
             public configurarNotificaciones::Custom (p_oid : OID -> Cliente, p_canal : CanalNotificacion, p_recibirRecordatorios : Boolean) : Void; // CU-14
+            public cambiarFotoPerfil::Custom (p_oid : OID -> Cliente, p_rutaFoto : String) : Void; // foto de perfil (vacío = quitarla)
             public agregarContactoRelacion::Relationer -> ClienteContactos.contactos (p_oid : OID -> Cliente, p_contactos_oid : List<OID -> Cliente>) : Void;
             public quitarContactoRelacion::Unrelationer -> ClienteContactos.contactos (p_oid : OID -> Cliente, p_contactos_oid : List<OID -> Cliente>) : Void;
             public agregarEstadisticasRelacion::Relationer -> ClienteEstadisticas.estadisticas (p_oid : OID -> Cliente, p_estadisticas_oid : List<OID -> Estadisticas>) : Void;

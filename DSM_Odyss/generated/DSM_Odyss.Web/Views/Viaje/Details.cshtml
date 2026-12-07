@@ -87,17 +87,17 @@
         <div class="alert alert-success py-2 small mb-4">@okViaje</div>
     }
 
-        @* ===== Portada: collage si existe (la ve cualquiera que pueda ver el viaje), si no, imagen genérica ===== *@
-        <div class="viaje-hero mb-4">
-            @if (!string.IsNullOrWhiteSpace(Model.CollageUrl))
-            {
-                <img src="@Model.CollageUrl" alt="Collage de @Model.Titulo" />
-            }
-            else
-            {
-                <i class="bi bi-image" style="font-size: 4rem;"></i>
-            }
-        </div>
+    @* ===== Portada: collage si existe (la ve cualquiera que pueda ver el viaje), si no, imagen genérica ===== *@
+    <div class="viaje-hero mb-4">
+        @if (!string.IsNullOrWhiteSpace(Model.CollageUrl))
+        {
+            <img src="@Model.CollageUrl" alt="Collage de @Model.Titulo" />
+        }
+        else
+        {
+            <i class="bi bi-image" style="font-size: 4rem;"></i>
+        }
+    </div>
 
     @* ===== Cabecera del viaje: Título a la izquierda, datos clave a la derecha ===== *@
     <div class="row g-4 align-items-center mb-4">
@@ -387,7 +387,7 @@
                         @foreach (var r in Model.ResenasViaje)
                         {
                             <div class="d-flex gap-2 border-bottom pb-2">
-                                <i class="bi bi-person-circle fs-4 text-muted"></i>
+                                <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(r.AutorId, r.AutorFoto, 32, r.Autor)" />
                                 <div class="flex-grow-1" style="min-width: 0;">
                                     <div class="d-flex justify-content-between">
                                         <span class="small fw-bold">@@@r.Autor</span>

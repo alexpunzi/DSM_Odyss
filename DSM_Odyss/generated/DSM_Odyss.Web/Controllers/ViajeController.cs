@@ -85,13 +85,19 @@ public partial class ViajeController : Controller
         // Reseñas del viaje, con el usuario que escribió cada una.
         model.ResenasViaje = entity.Resenas
             .OrderByDescending(r => r.Fecha)
-            .Select(r => new ResenaDeViajeItem
+            .Select(r =>
             {
-                Id = r.Id,
-                Autor = clientes.FirstOrDefault(c => c.Resenas.Any(x => x.Id == r.Id))?.User ?? "anónimo",
-                Puntuacion = r.Puntuacion,
-                Comentario = r.Comentario,
-                Fecha = r.Fecha
+                var autorResena = clientes.FirstOrDefault(c => c.Resenas.Any(x => x.Id == r.Id));
+                return new ResenaDeViajeItem
+                {
+                    Id = r.Id,
+                    Autor = autorResena?.User ?? "anónimo",
+                    AutorId = autorResena?.Id ?? 0,
+                    AutorFoto = autorResena?.FotoPerfil,
+                    Puntuacion = r.Puntuacion,
+                    Comentario = r.Comentario,
+                    Fecha = r.Fecha
+                };
             })
             .ToList();
 

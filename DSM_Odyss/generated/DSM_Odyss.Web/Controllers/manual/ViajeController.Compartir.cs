@@ -91,6 +91,7 @@ public partial class ViajeController
     {
         Id = c.Id,
         Usuario = c.User,
-        NombreCompleto = $"{c.Nombre} {c.Apellidos}".Trim()
+        NombreCompleto = $"{c.Nombre} {c.Apellidos}".Trim(),
+        FotoPerfil = c.FotoPerfil
     };
 }

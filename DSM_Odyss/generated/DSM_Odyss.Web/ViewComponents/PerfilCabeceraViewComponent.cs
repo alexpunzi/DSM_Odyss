@@ -33,6 +33,10 @@ public class PerfilCabeceraViewComponent : ViewComponent
             Id = cliente.Id,
             Username = cliente.User,
             TotalViajes = cliente.Viajes.Count,
+            // "v" cambia con cada foto nueva para que el navegador no muestre la antigua de su caché.
+            FotoUrl = string.IsNullOrWhiteSpace(cliente.FotoPerfil)
+                ? null
+                : Url.Action("Foto", "Cliente", new { id = cliente.Id, v = cliente.FotoPerfil }),
             NotificacionesPendientes = misPendientes,
             PestanaActiva = pestana,
             Compacta = compacta

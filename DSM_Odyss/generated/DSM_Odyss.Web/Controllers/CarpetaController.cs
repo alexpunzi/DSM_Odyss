@@ -152,6 +152,7 @@ public partial class CarpetaController : Controller
                     {
                         Id = cliente.Id,
                         Usuario = cliente.User,
+                        FotoPerfil = cliente.FotoPerfil,
                         PuedeEditar = context.Carpeta.CompartidoConEdicion.Any(editor => editor.Id == cliente.Id)
                     })
                     .OrderBy(item => item.Usuario)

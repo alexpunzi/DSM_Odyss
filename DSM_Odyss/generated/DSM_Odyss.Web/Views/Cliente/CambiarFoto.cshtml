@@ -1,0 +1,85 @@
+@{
+    ViewData["Title"] = "Foto de perfil";
+    var fotoUrl = ViewData["FotoUrl"] as string;
+    var username = ViewData["Username"] as string ?? string.Empty;
+}
+
+<style>
+    .foto-perfil-grande {
+        width: 160px; height: 160px;
+        border: 3px solid #495057; border-radius: 50%;
+        overflow: hidden; margin: 0 auto;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 5rem; color: #6c757d; background: #f8f9fa;
+    }
+    .foto-perfil-grande img { width: 100%; height: 100%; object-fit: cover; }
+</style>
+
+<div class="container py-3" style="max-width: 480px;">
+
+    @* Volver al perfil *@
+    <a asp-controller="Cliente" asp-action="Details" class="btn btn-light border rounded-circle mb-3" title="Volver">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+
+    <div class="mb-3">
+        <h1 class="h3 fw-bold mb-1" style="color: #1e293b;">Foto de perfil</h1>
+        <p class="text-muted small mb-0">JPG, PNG, WEBP o GIF, de hasta 5 MB</p>
+    </div>
+
+    @if (TempData["FotoOk"] is string ok)
+    {
+        <div class="alert alert-success py-2 small text-center">@ok</div>
+    }
+    @if (TempData["FotoError"] is string error)
+    {
+        <div class="alert alert-danger py-2 small">@error</div>
+    }
+
+    <div class="card border shadow-sm mb-3" style="border-radius: 14px; border-color: #94a3b8 !important;">
+        <div class="card-body p-4 text-center">
+
+            @* Foto actual (o la vista previa de la nueva) *@
+            <div class="foto-perfil-grande mb-2">
+                <img id="fotoPreview" src="@fotoUrl" alt="Foto de perfil de @username" class="@(fotoUrl is null ? "d-none" : "")" />
+                <i id="fotoVacia" class="bi bi-person @(fotoUrl is null ? "" : "d-none")"></i>
+            </div>
+            <div class="fw-semibold mb-3">@@@username</div>
+
+            @* Subir una foto nueva: operación custom cambiarFotoPerfil *@
+            <form asp-controller="Cliente" asp-action="SubirFotoPerfil" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <label for="foto" class="form-label visually-hidden">Elegir imagen</label>
+                <input type="file" id="foto" name="foto" class="form-control form-control-sm mb-3"
+                       accept=".jpg,.jpeg,.png,.webp,.gif,image/*" required />
+                <button type="submit" class="btn btn-dark btn-sm px-4">
+                    <i class="bi bi-upload me-1"></i>Guardar foto
+                </button>
+            </form>
+
+            @if (fotoUrl is not null)
+            {
+                <form asp-controller="Cliente" asp-action="QuitarFotoPerfil" method="post" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-link btn-sm text-danger text-decoration-none">
+                        <i class="bi bi-trash me-1"></i>Quitar foto
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Vista previa de la imagen elegida antes de guardarla.
+        document.getElementById("foto")?.addEventListener("change", function () {
+            const archivo = this.files && this.files[0];
+            if (!archivo || !archivo.type.startsWith("image/")) return;
+            const preview = document.getElementById("fotoPreview");
+            preview.src = URL.createObjectURL(archivo);
+            preview.classList.remove("d-none");
+            document.getElementById("fotoVacia")?.classList.add("d-none");
+        });
+    </script>
+}
