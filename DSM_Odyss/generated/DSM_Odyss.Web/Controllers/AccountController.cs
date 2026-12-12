@@ -46,8 +46,7 @@ public sealed class AccountController : Controller
 
         await using var unitOfWork = _userRepository.Create();
         var entity = (await unitOfWork.ClienteRepository.ReadAllAsync())
-            .FirstOrDefault(cliente =>
-                string.Equals(cliente.User, model.User.Trim(), StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(cliente => DSM_Odyss.Application.Services.ClienteService.EsUsuarioOEmail(cliente, model.User));
         if (entity is null)
         {
             ModelState.AddModelError(string.Empty, "Credenciales incorrectas.");

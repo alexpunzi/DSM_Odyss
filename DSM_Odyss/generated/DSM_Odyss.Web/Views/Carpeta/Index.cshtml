@@ -16,6 +16,13 @@
         </a>
     </div>
 
+    @if (TempData["CarpetaMensaje"] is string mensaje)
+    {
+        <div class="alert alert-info d-flex align-items-center gap-2" role="status">
+            <i class="bi bi-info-circle"></i><span>@mensaje</span>
+        </div>
+    }
+
     @* Fila 2: Título a la izquierda y contador a la derecha *@
     <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
         <div>

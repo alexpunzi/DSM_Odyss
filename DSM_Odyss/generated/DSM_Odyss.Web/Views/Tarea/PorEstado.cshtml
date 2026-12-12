@@ -4,26 +4,39 @@
     ViewData["Title"] = "Tareas por estado";
 }
 
-<div class="container py-2" style="max-width: 550px;">
-    <h2 class="h4 fw-semibold mb-3"><i class="bi bi-list-check me-2"></i>Tareas por estado</h2>
+<div class="py-2">
 
-    <form asp-action="PorEstado" method="get" class="card card-body border-0 shadow-sm rounded-3 mb-3">
-        <div class="row g-2 align-items-end">
-            <div class="col">
-                <label for="p_completada" class="form-label small fw-semibold mb-1">Estado</label>
-                <select id="p_completada" name="p_completada" class="form-select form-select-sm">
-                    <option value="false" selected="@(!Model.Parametro)">Pendientes</option>
-                    <option value="true" selected="@Model.Parametro">Completadas</option>
-                </select>
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">
-                    <i class="bi bi-search me-1"></i>Buscar
-                </button>
+    @* Cabecera + filtro en horizontal (diseño de escritorio, se apila en el móvil) *@
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-6">
+                    <h1 class="h3 fw-semibold mb-1"><i class="bi bi-list-check me-2"></i>Tareas por estado</h1>
+                    <p class="text-muted small mb-0">Tus tareas hechas o por hacer.</p>
+                </div>
+                <div class="col-12 col-md-6">
+                    <form asp-action="PorEstado" method="get" class="m-0">
+                        <div class="row g-2 align-items-end">
+                            <div class="col">
+                                <label for="p_completada" class="form-label small fw-semibold mb-1">Estado</label>
+                                <select id="p_completada" name="p_completada" class="form-select form-select-sm">
+                                    <option value="false" selected="@(!Model.Parametro)">Pendientes</option>
+                                    <option value="true" selected="@Model.Parametro">Completadas</option>
+                                </select>
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">
+                                    <i class="bi bi-search me-1"></i>Buscar
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
-    </form>
+    </div>
 
+    @* Resultados a ancho completo *@
     @if (!Model.Resultados.Any())
     {
         <div class="alert alert-light border text-muted text-center">No hay tareas en ese estado.</div>

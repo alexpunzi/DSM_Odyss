@@ -245,6 +245,14 @@ public partial class ClienteController : Controller
         // Seguridad: cada usuario solo puede modificar su propia cuenta.
         if (!this.EsElUsuarioConectado(id)) return Forbid();
 
+        // El nombre de usuario y el email no se pueden repetir (igual que al registrarse).
+        var otros = (await _clienteService.LeerTodosClientesAsync()).Where(c => c.Id != id).ToList();
+        if (!string.IsNullOrWhiteSpace(model.User) &&
+            otros.Any(c => string.Equals(c.User, model.User.Trim(), StringComparison.OrdinalIgnoreCase)))
+            ModelState.AddModelError(nameof(model.User), "Ese nombre de usuario ya está en uso.");
+        if (!string.IsNullOrWhiteSpace(model.Email) &&
+            otros.Any(c => string.Equals(c.Email, model.Email.Trim(), StringComparison.OrdinalIgnoreCase)))
+            ModelState.AddModelError(nameof(model.Email), "Ya existe otra cuenta con ese email.");
 
         if (!ModelState.IsValid) return View(model);
         var stored = await _clienteService.LeerClienteOIDAsync(id);

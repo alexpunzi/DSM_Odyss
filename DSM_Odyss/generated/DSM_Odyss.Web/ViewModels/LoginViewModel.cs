@@ -9,7 +9,7 @@ public sealed class LoginViewModel
     public string? Identifier { get; set; }
 
     [Required(ErrorMessage = "Debes indicar {0}.")]
-    [Display(Name = "Nombre de usuario")]
+    [Display(Name = "Usuario o email")]
     public string User { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Debes indicar {0}.")]

@@ -5,6 +5,27 @@ namespace DSM_Odyss.Application.Services;
 
 public sealed partial class ParadaDestinoService
 {
+    // crearParadaDestino y modificarParadaDestino (generados por HARIA) no validan las fechas ni el orden.
+    // La aplicación usa estas dos versiones, que validan antes de llamar a las generadas.
+    public async Task<ParadaDestino> CrearParadaDestinoValidadaAsync(int p_orden, DateTime p_fechaLlegada, DateTime p_fechaSalida, int p_viaje_oid, int p_destino_oid)
+    {
+        Viaje viaje = await _unitOfWork.ViajeRepository.ReadAsync(p_viaje_oid)
+            ?? throw new ModelException("Viaje not found for ParadaDestino.Viaje.");
+        await ValidarParadaAsync(viaje, p_orden, p_fechaLlegada, p_fechaSalida);
+        return await CrearParadaDestinoAsync(p_orden, p_fechaLlegada, p_fechaSalida, p_viaje_oid, p_destino_oid);
+    }
+
+    public async Task ModificarParadaDestinoValidadaAsync(int p_oid, int p_orden, DateTime p_fechaLlegada, DateTime p_fechaSalida, int p_viaje_oid, int p_destino_oid)
+    {
+        ParadaDestino entity = await _repository.ReadAsync(p_oid)
+            ?? throw new ModelException("ParadaDestino not found.");
+        if (entity.Viaje is not null)
+        {
+            await ValidarParadaAsync(entity.Viaje, p_orden, p_fechaLlegada, p_fechaSalida, p_oid);
+        }
+        await ModificarParadaDestinoAsync(p_oid, p_orden, p_fechaLlegada, p_fechaSalida, p_viaje_oid, p_destino_oid);
+    }
+
     private async Task ValidarParadaAsync(
         Viaje viaje,
         int orden,

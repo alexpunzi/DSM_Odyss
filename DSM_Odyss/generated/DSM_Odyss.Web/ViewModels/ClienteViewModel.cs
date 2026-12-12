@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
 
 namespace DSM_Odyss.Web.ViewModels;
 
@@ -25,6 +24,7 @@ public sealed class ClienteViewModel : IValidatableObject
     public string Apellidos { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Debes indicar {0}.")]
+    [EmailAddress(ErrorMessage = "Introduce un email válido (por ejemplo, nombre@dominio.com).")]
     public string Email { get; set; } = string.Empty;
 
     [DataType(DataType.Date)]
@@ -53,10 +53,19 @@ public sealed class ClienteViewModel : IValidatableObject
 
     private IEnumerable<ValidationResult> ValidateAdditional(ValidationContext validationContext)
     {
+        // CU-02: se puede iniciar sesión con el usuario o con el email,
+        // así que el nombre de usuario no puede contener "@" (se confundiría con un email).
+        if (!string.IsNullOrEmpty(User) && User.Contains('@'))
+        {
+            yield return new ValidationResult(
+                "El nombre de usuario no puede contener \"@\".",
+                new[] { nameof(User) });
+        }
+
         // Validación de requisitos de contraseña y confirmación (solo si se introduce contraseña)
         if (!string.IsNullOrEmpty(Password))
         {
-            if (Password.Length < 8 || !Regex.IsMatch(Password, @"\d") || !Regex.IsMatch(Password, @"[\W_]"))
+            if (Password.Length < 8 || !System.Text.RegularExpressions.Regex.IsMatch(Password, @"\d") || !System.Text.RegularExpressions.Regex.IsMatch(Password, @"[\W_]"))
             {
                 yield return new ValidationResult(
                     "La contraseña debe tener al menos 8 caracteres, 1 número y 1 carácter especial.",

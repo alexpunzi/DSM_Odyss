@@ -51,6 +51,8 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION ID(MultimediaController_Details_GET_body) ENABLED START*/
         // Seguridad: solo si la carpeta es mía o está compartida conmigo.
         if (!await this.PuedoVerMultimediaAsync(id)) return Forbid();
+        // El botón "Editar" solo se muestra si se puede editar.
+        ViewData["PuedeEditar"] = await this.PuedoEditarMultimediaAsync(id);
 
         var entity = await _multimediaService.LeerMultimediaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -63,9 +65,11 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION END*/
     public IActionResult Create()
     {
-    /*PROTECTED REGION ID(MultimediaController_Create_GET_body) START*/
+    /*PROTECTED REGION ID(MultimediaController_Create_GET_body) ENABLED START*/
+        // Se crea desde la carpeta del viaje (aquí no se podría subir el archivo).
+        TempData["CarpetaMensaje"] = "Los archivos se suben desde la carpeta de cada viaje, para guardar también la foto o el vídeo.";
+        return RedirectToAction("Index", "Carpeta");
 
-        return View(new DSM_Odyss.Web.ViewModels.MultimediaViewModel());
     /*PROTECTED REGION END*/
     }
 

@@ -4,16 +4,28 @@
     ViewData["Title"] = "Recordatorios pendientes";
 }
 
-<div class="container py-2" style="max-width: 550px;">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h4 fw-semibold mb-0"><i class="bi bi-bell me-2"></i>Recordatorios pendientes</h2>
-        <form asp-action="Pendientes" method="get" class="m-0">
-            <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill">
-                <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
-            </button>
-        </form>
+<div class="py-2">
+
+    @* Cabecera + filtro en horizontal (diseño de escritorio, se apila en el móvil) *@
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md">
+                    <h1 class="h3 fw-semibold mb-1"><i class="bi bi-bell me-2"></i>Recordatorios pendientes</h1>
+                    <p class="text-muted small mb-0">Tus recordatorios que todavía no se han enviado.</p>
+                </div>
+                <div class="col-12 col-md-auto ms-md-auto">
+                    <form asp-action="Pendientes" method="get" class="m-0">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
 
+    @* Resultados a ancho completo *@
     @if (!Model.Any())
     {
         <div class="alert alert-light border text-muted text-center">No hay recordatorios pendientes.</div>

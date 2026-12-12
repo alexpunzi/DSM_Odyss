@@ -195,7 +195,8 @@ public partial class CarpetaController
     [HttpGet]
     public async Task<IActionResult> Compartir(int id, string? q)
     {
-        var resultado = await Details(id, null, q);
+        // Details lee la búsqueda (q) de la URL, que es la misma de esta petición.
+        var resultado = await Details(id);
         if (resultado is not ViewResult { Model: DSM_Odyss.Web.ViewModels.CarpetaDetailsViewModel model }) return resultado;
         if (!model.EsPropietario) return Forbid();   // solo el propietario comparte
         return View(model);
@@ -280,7 +281,7 @@ public partial class CarpetaController
         if (!collection.Contains(item)) collection.Add(item);
     }
 
-    private void TryDeleteUploadedFile(string fileName)
+    private void TryDeleteUploadedFile(string? fileName)
     {
         var safeFileName = Path.GetFileName(fileName);
         if (string.IsNullOrWhiteSpace(safeFileName)) return;

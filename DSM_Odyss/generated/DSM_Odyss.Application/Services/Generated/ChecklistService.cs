@@ -41,24 +41,14 @@ public sealed partial class ChecklistService : ServiceEntity<Checklist>
     public Task<Checklist> ModifierChecklistDefaultAsync(Checklist entity) =>
         ModifierDefaultAsync(entity);
 
-        public async Task<Checklist> CrearChecklistAsync(string p_nombre, int p_propietario_oid)
+    public async Task<Checklist> CrearChecklistAsync(string p_nombre, int p_propietario_oid)
     {
-        Cliente propietario = await _unitOfWork.ClienteRepository.ReadAsync(p_propietario_oid)
-            ?? throw new ModelException("Cliente not found.");
-
         Checklist entity = new Checklist
         {
             Nombre = p_nombre,
         };
 
         await _repository.SaveAsync(entity);
-        propietario.Checklists ??= new List<Checklist>();
-        if (!propietario.Checklists.Contains(entity))
-        {
-            propietario.Checklists.Add(entity);
-        }
-        await _unitOfWork.ClienteRepository.SaveAsync(propietario);
-
         return entity;
     }
 

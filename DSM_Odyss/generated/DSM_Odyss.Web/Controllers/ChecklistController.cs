@@ -93,14 +93,14 @@ public partial class ChecklistController : Controller
         try
         {
             // El checklist pertenece al usuario que lo crea.
-            var creada = await _checklistService.CrearChecklistAsync(model.Nombre, clienteId);
+            var creada = await _checklistService.CrearChecklistDeClienteAsync(model.Nombre, clienteId);
             int checklistId = creada.Id;
 
             if (model.Tareas != null)
             {
                 foreach (var tarea in model.Tareas.Where(t => !string.IsNullOrWhiteSpace(t.Descripcion)))
                 {
-                    await _tareaService.CrearTareaAsync(tarea.Descripcion, tarea.Completada, checklistId);
+                    await _tareaService.CrearTareaEnChecklistAsync(tarea.Descripcion, tarea.Completada, checklistId);
                 }
             }
         }
@@ -178,7 +178,7 @@ public partial class ChecklistController : Controller
                 }
                 else
                 {
-                    await _tareaService.CrearTareaAsync(tarea.Descripcion, tarea.Completada, id);
+                    await _tareaService.CrearTareaEnChecklistAsync(tarea.Descripcion, tarea.Completada, id);
                 }
             }
         }

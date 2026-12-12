@@ -133,7 +133,7 @@ public partial class RecordatorioController : Controller
         {
 
             // El recordatorio pertenece al usuario que lo crea.
-            var entity = await service.CrearRecordatorioAsync(model.Titulo, model.Detalles ?? string.Empty, model.Fecha, model.Hora, model.TipoAviso, model.Enviado, clienteId);
+            var entity = await service.CrearRecordatorioDeClienteAsync(model.Titulo, model.Detalles ?? string.Empty, model.Fecha, model.Hora, model.TipoAviso, model.Enviado, clienteId);
             entity.Tarea = model.TareaId is int referenceTarea
                 ? await unitOfWork.TareaRepository.ReadAsync(referenceTarea) ?? throw new InvalidOperationException("El registro seleccionado de Tarea ya no existe.") : null!;
 

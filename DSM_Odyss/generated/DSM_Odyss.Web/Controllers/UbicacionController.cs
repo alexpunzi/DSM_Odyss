@@ -33,8 +33,10 @@ public partial class UbicacionController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Index()
     {
-    /*PROTECTED REGION ID(UbicacionController_Index_GET_body) START*/
+    /*PROTECTED REGION ID(UbicacionController_Index_GET_body) ENABLED START*/
 
+        // Las ubicaciones que usan viajes de otros usuarios no muestran "Editar" ni "Eliminar".
+        ViewData["Bloqueadas"] = await this.UbicacionesDeOtrosAsync();
         var entities = await _ubicacionService.LeerTodasUbicacionesAsync();
         return View(entities.Select(UbicacionAssembler.ToViewModel).ToList());
     /*PROTECTED REGION END*/
@@ -45,7 +47,9 @@ public partial class UbicacionController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
-    /*PROTECTED REGION ID(UbicacionController_Details_GET_body) START*/
+    /*PROTECTED REGION ID(UbicacionController_Details_GET_body) ENABLED START*/
+        // El botón "Editar" solo se muestra si se puede editar.
+        ViewData["PuedeEditar"] = await this.PuedoModificarUbicacionAsync(id);
 
         var entity = await _ubicacionService.LeerUbicacionOIDAsync(id);
         if (entity is null) return NotFound();

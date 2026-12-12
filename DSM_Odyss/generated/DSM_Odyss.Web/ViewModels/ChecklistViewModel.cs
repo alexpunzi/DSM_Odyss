@@ -26,10 +26,3 @@ public sealed class ChecklistViewModel : IValidatableObject
     }
     /*PROTECTED REGION END*/
 }
-
-public class TareaItemViewModel
-{
-    public int Id { get; set; }
-    public string Descripcion { get; set; } = string.Empty;
-    public bool Completada { get; set; }
-}

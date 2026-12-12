@@ -76,7 +76,8 @@ public partial class TareaController : Controller
     {
     /*PROTECTED REGION ID(TareaController_Create_POST_body) ENABLED START*/
         // Seguridad: solo se añaden tareas a mis checklists.
-        if (!await this.EsMiListaAsync(p_checklist_oid)) return Forbid();
+        if (!await this.EsMiListaAsync(p_checklist_oid))
+            ModelState.AddModelError("p_checklist_oid", "Elige una de tus listas.");
 
 
 
@@ -84,7 +85,7 @@ public partial class TareaController : Controller
 
         try
         {
-            await _tareaService.CrearTareaAsync(model.Descripcion, model.Completada, p_checklist_oid);
+            await _tareaService.CrearTareaEnChecklistAsync(model.Descripcion, model.Completada, p_checklist_oid);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {

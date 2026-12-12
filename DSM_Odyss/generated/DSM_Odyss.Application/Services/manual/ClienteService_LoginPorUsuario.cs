@@ -4,6 +4,14 @@ namespace DSM_Odyss.Application.Services;
 
 public sealed partial class ClienteService
 {
+    // CU-02: el usuario puede identificarse con su nombre de usuario o con su email.
+    public static bool EsUsuarioOEmail(Cliente cliente, string identificador)
+    {
+        var valor = identificador.Trim();
+        return string.Equals(cliente.User, valor, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(cliente.Email, valor, StringComparison.OrdinalIgnoreCase);
+    }
+
     public async Task<string?> LoginAsync(string p_user, string p_password)
     {
         if (string.IsNullOrWhiteSpace(p_user) || string.IsNullOrEmpty(p_password))
@@ -12,8 +20,7 @@ public sealed partial class ClienteService
         }
 
         IReadOnlyList<Cliente> clientes = await _repository.ReadAllAsync();
-        Cliente? cliente = clientes.FirstOrDefault(item =>
-            string.Equals(item.User, p_user.Trim(), StringComparison.OrdinalIgnoreCase));
+        Cliente? cliente = clientes.FirstOrDefault(item => EsUsuarioOEmail(item, p_user));
         if (cliente is null || !_passwordHasher.VerifyPassword(cliente.Password, p_password))
         {
             return null;

@@ -4,17 +4,21 @@
     ViewData["Title"] = "Compartir viaje";
 }
 
-<div class="container py-2" style="max-width: 550px;">
+<div class="py-2">
 
     @* Barra superior: volver al viaje *@
-    <div class="d-flex align-items-center gap-2 mb-3">
-        <a asp-controller="Viaje" asp-action="Details" asp-route-id="@Model.ViajeId" class="btn btn-outline-secondary rounded-circle p-2" title="Volver al viaje">
-            <i class="bi bi-chevron-left fs-5"></i>
+    <div class="mb-4">
+        <a asp-controller="Viaje" asp-action="Details" asp-route-id="@Model.ViajeId"
+           class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+            <i class="bi bi-chevron-left"></i>
+            <span>Volver al viaje</span>
         </a>
-        <div class="text-truncate">
-            <div class="small text-muted">Compartir itinerario</div>
-            <div class="fw-semibold text-truncate">@Model.Titulo</div>
-        </div>
+    </div>
+
+    <div class="mb-4">
+        <span class="badge rounded-pill text-bg-light mb-2 px-3 py-1">Compartir itinerario</span>
+        <h1 class="h2 fw-bold mb-1 text-break">@Model.Titulo</h1>
+        <p class="text-muted mb-0">Busca a otros usuarios para darles acceso y gestiona quién puede verlo.</p>
     </div>
 
     @if (TempData["CompartirMsg"] is string mensaje)
@@ -30,9 +34,12 @@
         </div>
     }
 
+    @* Diseño de escritorio en dos columnas: buscar usuarios a la izquierda, personas con acceso a la derecha *@
+    <div class="row g-4 align-items-start">
+    <div class="col-12 col-lg-6">
     <section class="card border shadow-sm" style="border-radius: 14px;">
-        <div class="card-body p-3 p-sm-4">
-            <h1 class="h5 text-center mb-3">Compartir este viaje</h1>
+        <div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-plus me-2" style="color: #fa855a;"></i>Buscar usuarios</h2>
 
             @* Buscador de usuarios *@
             <form asp-controller="Viaje" asp-action="Compartir" asp-route-id="@Model.ViajeId" method="get" class="mb-3">
@@ -69,8 +76,15 @@
                 <p class="small text-body-secondary">No se encontraron usuarios para esa búsqueda.</p>
             }
 
+        </div>
+    </section>
+    </div>
+
+    <div class="col-12 col-lg-6">
+    <section class="card border shadow-sm mb-4" style="border-radius: 14px;">
+        <div class="card-body p-4">
             @* Personas con acceso *@
-            <h2 class="h6 mt-3">Personas con acceso</h2>
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-people me-2" style="color: #fa855a;"></i>Personas con acceso</h2>
             @if (Model.Compartidos.Count > 0)
             {
                 <div class="list-group">
@@ -98,4 +112,6 @@
             }
         </div>
     </section>
+    </div>
+    </div>
 </div>

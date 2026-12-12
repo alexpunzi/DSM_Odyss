@@ -41,11 +41,8 @@ public sealed partial class RecordatorioService : ServiceEntity<Recordatorio>
     public Task<Recordatorio> ModifierRecordatorioDefaultAsync(Recordatorio entity) =>
         ModifierDefaultAsync(entity);
 
-        public async Task<Recordatorio> CrearRecordatorioAsync(string p_titulo, string p_detalles, DateTime p_fecha, DateTime p_hora, TipoAviso p_tipoAviso, bool p_enviado, int p_destinatario_oid)
+    public async Task<Recordatorio> CrearRecordatorioAsync(string p_titulo, string p_detalles, DateTime p_fecha, DateTime p_hora, TipoAviso p_tipoAviso, bool p_enviado, int p_destinatario_oid)
     {
-        Cliente destinatario = await _unitOfWork.ClienteRepository.ReadAsync(p_destinatario_oid)
-            ?? throw new ModelException("Cliente not found.");
-
         Recordatorio entity = new Recordatorio
         {
             Titulo = p_titulo,
@@ -57,13 +54,6 @@ public sealed partial class RecordatorioService : ServiceEntity<Recordatorio>
         };
 
         await _repository.SaveAsync(entity);
-        destinatario.Recordatorios ??= new List<Recordatorio>();
-        if (!destinatario.Recordatorios.Contains(entity))
-        {
-            destinatario.Recordatorios.Add(entity);
-        }
-        await _unitOfWork.ClienteRepository.SaveAsync(destinatario);
-
         return entity;
     }
 

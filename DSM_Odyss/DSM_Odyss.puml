@@ -43,33 +43,41 @@ package "ModeloDeDominio_Odyss" {
     -recibirRecordatorios: bool
     -fotoPerfil: string [0..1]
     --
-    +crearCliente(p_user: string, p_password: string <<password>>, p_nombre: string, p_apellidos: string, p_email: string, p_fechaNacimiento: Date, p_canalNotificacion: CanalNotificacion, p_recibirRecordatorios: bool, p_checklist_oid: long <<oid>>, p_recordatorio_oid: long <<oid>>): Cliente <<New>>
+    +crearCliente(p_user: string, p_password: string <<password>>, p_nombre: string, p_apellidos: string, p_email: string, p_fechaNacimiento: Date, p_canalNotificacion: CanalNotificacion, p_recibirRecordatorios: bool): Cliente <<New>>
     +borrarCliente(p_oid: long <<oid>>): void <<Destroy>>
-    +modificarCliente(p_oid: long <<oid>>, p_user: string, p_password: string <<password>>, p_nombre: string, p_apellidos: string, p_email: string, p_fechaNacimiento: Date, p_canalNotificacion: CanalNotificacion, p_recibirRecordatorios: bool, p_checklist_oid: long <<oid>>, p_recordatorio_oid: long <<oid>>): void <<Modifier>>
+    +modificarCliente(p_oid: long <<oid>>, p_user: string, p_password: string <<password>>, p_nombre: string, p_apellidos: string, p_email: string, p_fechaNacimiento: Date, p_canalNotificacion: CanalNotificacion, p_recibirRecordatorios: bool): void <<Modifier>>
     +leerClienteOID(p_oid: long <<oid>>): Cliente <<ReadOID>>
     +leerTodosClientes(): Cliente[*] <<ReadAll>>
     +login(p_user: string, p_password: string <<password>>): string <<Login>>
+    +conRecordatoriosActivos(): Cliente[*] <<ReadFilter>>
+    +conViajesPublicos(): Cliente[*] <<ReadFilter>>
     +agregarContacto(p_oid: long <<oid>>, p_contacto_oid: long <<oid>>, p_alias: string): void <<Custom>>
     +cambiarPassword(p_oid: long <<oid>>, p_oldPass: string <<password>>, p_newPass: string <<password>>): bool <<Custom>>
     +configurarNotificaciones(p_oid: long <<oid>>, p_canal: CanalNotificacion, p_recibirRecordatorios: bool): void <<Custom>>
     +cambiarFotoPerfil(p_oid: long <<oid>>, p_rutaFoto: string): void <<Custom>>
+    +agregarContactoRelacion(p_oid: long <<oid>>, p_contactos_oid: long[*] <<oid>>): void <<Relationer>> ClienteContactos.contactos
+    +quitarContactoRelacion(p_oid: long <<oid>>, p_contactos_oid: long[*] <<oid>>): void <<Unrelationer>> ClienteContactos.contactos
+    +agregarEstadisticasRelacion(p_oid: long <<oid>>, p_estadisticas_oid: long[*] <<oid>>): void <<Relationer>> ClienteEstadisticas.estadisticas
+    +agregarViajeRelacion(p_oid: long <<oid>>, p_viajes_oid: long[*] <<oid>>): void <<Relationer>> ClienteViaje.viajes
+    +agregarResenaRelacion(p_oid: long <<oid>>, p_resenas_oid: long[*] <<oid>>): void <<Relationer>> ClienteResena.resenas
   }
 
   class Estadisticas {
     -id: long <<oid>>
-    -anyo: int?
-    -paisesVisitados: int?
-    -fotosSubidas: int?
-    -destinoMasVisitado: string?
+    -anyo: int [0..1]
+    -paisesVisitados: int [0..1]
+    -fotosSubidas: int [0..1]
+    -destinoMasVisitado: string [0..1]
     --
     +crearEstadisticas(p_cliente_oid: long <<oid>>): Estadisticas <<New>>
     +borrarEstadisticas(p_oid: long <<oid>>): void <<Destroy>>
     +modificarEstadisticas(p_oid: long <<oid>>, p_cliente_oid: long <<oid>>): void <<Modifier>>
     +leerEstadisticasOID(p_oid: long <<oid>>): Estadisticas <<ReadOID>>
     +leerTodasEstadisticas(): Estadisticas[*] <<ReadAll>>
-    +recalcularEstadisticas(p_oid: long <<oid>>): void <<Custom>>
+    +recalcularEstadisticas(p_oid: long <<oid>>): void <<CustomTransaction>>
     +generarPassportRecap(p_oid: long <<oid>>, p_anyo: int): string <<Custom>>
     +obtenerPaisesColoreados(p_oid: long <<oid>>): string[*] <<Custom>>
+    +delAnyo(p_anyo: int): Estadisticas[*] <<ReadFilter>>
   }
 
   class Viaje {
@@ -82,15 +90,39 @@ package "ModeloDeDominio_Odyss" {
     -tipoViaje: TipoViaje
     -estado: EstadoViaje
     --
-    +crearViaje(p_titulo: string, p_fechaInicio: Date, p_fechaFin: Date, p_esPublico: bool, p_presupuesto: float, p_tipoViaje: TipoViaje, p_estado: EstadoViaje, p_destino_oid: long <<oid>>, p_autor_oid: long <<oid>>, p_carpetas_oid: long <<oid>>): Viaje <<New>>
+    +crearViaje(p_titulo: string, p_fechaInicio: Date, p_fechaFin: Date, p_esPublico: bool, p_presupuesto: float, p_tipoViaje: TipoViaje, p_estado: EstadoViaje, p_autor_oid: long <<oid>>): Viaje <<New>>
     +borrarViaje(p_oid: long <<oid>>): void <<Destroy>>
-    +modificarViaje(p_oid: long <<oid>>, p_titulo: string, p_fechaInicio: Date, p_fechaFin: Date, p_esPublico: bool, p_presupuesto: float, p_tipoViaje: TipoViaje, p_estado: EstadoViaje, p_destino_oid: long <<oid>>, p_autor_oid: long <<oid>>, p_carpetas_oid: long <<oid>>): void <<Modifier>>
+    +modificarViaje(p_oid: long <<oid>>, p_titulo: string, p_fechaInicio: Date, p_fechaFin: Date, p_esPublico: bool, p_presupuesto: float, p_tipoViaje: TipoViaje, p_estado: EstadoViaje, p_autor_oid: long <<oid>>): void <<Modifier>>
     +leerViajeOID(p_oid: long <<oid>>): Viaje <<ReadOID>>
     +leerTodosViajes(): Viaje[*] <<ReadAll>>
+    +viajesPublicos(): Viaje[*] <<ReadFilter>>
+    +viajesPorEstado(p_estado: EstadoViaje): Viaje[*] <<ReadFilter>>
     +compartirItinerario(p_oid: long <<oid>>, p_destinatario_oid: long <<oid>>): void <<Custom>>
     +publicarItinerario(p_oid: long <<oid>>, p_esPublico: bool): void <<Custom>>
-    +duplicarItinerario(p_oid: long <<oid>>, p_nuevoTitulo: string): Viaje <<Custom>>
+    +duplicarItinerario(p_oid: long <<oid>>, p_nuevoTitulo: string): Viaje <<CustomTransaction>>
     +cambiarEstadoViaje(p_oid: long <<oid>>, p_nuevoEstado: EstadoViaje): void <<Custom>>
+    +agregarParada(p_oid: long <<oid>>, p_paradas_oid: long[*] <<oid>>): void <<Relationer>> ViajeParada.paradas
+    +agregarParadaDestino(p_oid: long <<oid>>, p_paradasDestino_oid: long[*] <<oid>>): void <<Relationer>> ViajeParadaDestino.paradasDestino
+    +compartirConCliente(p_oid: long <<oid>>, p_clientes_oid: long[*] <<oid>>): void <<Relationer>> ViajeCliente.compartidoCon
+    +dejarDeCompartirConCliente(p_oid: long <<oid>>, p_clientes_oid: long[*] <<oid>>): void <<Unrelationer>> ViajeCliente.compartidoCon
+    +agregarResena(p_oid: long <<oid>>, p_resenas_oid: long[*] <<oid>>): void <<Relationer>> ViajeResena.resenas
+    +asignarCarpeta(p_oid: long <<oid>>, p_carpeta_oid: long <<oid>>): void <<Relationer>> ViajeCarpeta.carpetas
+    +asignarCollage(p_oid: long <<oid>>, p_collage_oid: long <<oid>>): void <<Relationer>> ViajeCollage.collages
+  }
+
+  class ParadaDestino {
+    -id: long <<oid>>
+    -orden: int
+    -fechaLlegada: Date
+    -fechaSalida: Date
+    --
+    +crearParadaDestino(p_orden: int, p_fechaLlegada: Date, p_fechaSalida: Date, p_viaje_oid: long <<oid>>, p_destino_oid: long <<oid>>): ParadaDestino <<New>>
+    +borrarParadaDestino(p_oid: long <<oid>>): void <<Destroy>>
+    +modificarParadaDestino(p_oid: long <<oid>>, p_orden: int, p_fechaLlegada: Date, p_fechaSalida: Date, p_viaje_oid: long <<oid>>, p_destino_oid: long <<oid>>): void <<Modifier>>
+    +leerParadaDestinoOID(p_oid: long <<oid>>): ParadaDestino <<ReadOID>>
+    +leerTodasParadasDestino(): ParadaDestino[*] <<ReadAll>>
+    +porViaje(p_viaje_oid: long <<oid>>): ParadaDestino[*] <<ReadFilter>>
+    +asignarActividades(p_oid: long <<oid>>, p_actividades_oid: long[*] <<oid>>): void <<Relationer>> ParadaDestinoActividad.actividades
   }
 
   class ParadaActividad {
@@ -98,7 +130,7 @@ package "ModeloDeDominio_Odyss" {
     -nombre: string
     -dia: int
     -horario: Time
-    -detalles: string?
+    -detalles: string [0..1]
     -completada: bool
     --
     +crearParadaActividad(p_nombre: string, p_dia: int, p_horario: Time, p_completada: bool, p_viaje_oid: long <<oid>>): ParadaActividad <<New>>
@@ -106,8 +138,13 @@ package "ModeloDeDominio_Odyss" {
     +modificarParadaActividad(p_oid: long <<oid>>, p_nombre: string, p_dia: int, p_horario: Time, p_completada: bool, p_viaje_oid: long <<oid>>): void <<Modifier>>
     +leerParadaActividadOID(p_oid: long <<oid>>): ParadaActividad <<ReadOID>>
     +leerTodasParadasActividades(): ParadaActividad[*] <<ReadAll>>
+    +pendientes(): ParadaActividad[*] <<ReadFilter>>
     +marcarActividadCompletada(p_oid: long <<oid>>, p_completada: bool): void <<Custom>>
     +reordenarHorario(p_oid: long <<oid>>, p_nuevoDia: int, p_nuevoHorario: Time): void <<Custom>>
+    +asignarUbicacion(p_oid: long <<oid>>, p_ubicacion_oid: long <<oid>>): void <<Relationer>> ParadaUbicacion.ubicacion
+    +desasignarUbicacion(p_oid: long <<oid>>, p_ubicacion_oid: long <<oid>>): void <<Unrelationer>> ParadaUbicacion.ubicacion
+    +asignarParadaDestino(p_oid: long <<oid>>, p_paradaDestino_oid: long <<oid>>): void <<Relationer>> ParadaDestinoActividad.paradaDestino
+    +desasignarParadaDestino(p_oid: long <<oid>>, p_paradaDestino_oid: long <<oid>>): void <<Unrelationer>> ParadaDestinoActividad.paradaDestino
   }
 
   class Ubicacion {
@@ -121,31 +158,38 @@ package "ModeloDeDominio_Odyss" {
     +modificarUbicacion(p_oid: long <<oid>>, p_nombre: string, p_latitud: double, p_longitud: double): void <<Modifier>>
     +leerUbicacionOID(p_oid: long <<oid>>): Ubicacion <<ReadOID>>
     +leerTodasUbicaciones(): Ubicacion[*] <<ReadAll>>
+    +conNombre(p_nombre: string): Ubicacion[*] <<ReadFilter>>
     +consultarUbicacionEnMapa(p_oid: long <<oid>>): string <<Custom>>
   }
 
   class Destino {
     -id: long <<oid>>
     -pais: string
-    -ciudad: string?
+    -ciudad: string [0..1]
     --
     +crearDestino(p_pais: string): Destino <<New>>
     +borrarDestino(p_oid: long <<oid>>): void <<Destroy>>
     +modificarDestino(p_oid: long <<oid>>, p_pais: string): void <<Modifier>>
     +leerDestinoOID(p_oid: long <<oid>>): Destino <<ReadOID>>
     +leerTodasDestinos(): Destino[*] <<ReadAll>>
+    +porPais(p_pais: string): Destino[*] <<ReadFilter>>
   }
 
   class Carpeta {
     -id: long <<oid>>
     -nombre: string
+    -publicShareToken: string [0..1]
     --
     +crearCarpeta(p_nombre: string, p_viaje_oid: long <<oid>>): Carpeta <<New>>
     +borrarCarpeta(p_oid: long <<oid>>): void <<Destroy>>
     +modificarCarpeta(p_oid: long <<oid>>, p_nombre: string, p_viaje_oid: long <<oid>>): void <<Modifier>>
     +leerCarpetaOID(p_oid: long <<oid>>): Carpeta <<ReadOID>>
     +leerTodasCarpetas(): Carpeta[*] <<ReadAll>>
+    +conMultimedia(): Carpeta[*] <<ReadFilter>>
     +compartirCarpeta(p_oid: long <<oid>>, p_cliente_oid: long <<oid>>): void <<Custom>>
+    +agregarMultimedia(p_oid: long <<oid>>, p_multimedia_oid: long[*] <<oid>>): void <<Relationer>> CarpetaMultimedia.multimedia
+    +compartirConCliente(p_oid: long <<oid>>, p_clientes_oid: long[*] <<oid>>): void <<Relationer>> CarpetaCliente.compartidoCon
+    +dejarDeCompartirConCliente(p_oid: long <<oid>>, p_clientes_oid: long[*] <<oid>>): void <<Unrelationer>> CarpetaCliente.compartidoCon
   }
 
   class Multimedia {
@@ -154,12 +198,14 @@ package "ModeloDeDominio_Odyss" {
     -nombre: string
     -fechaSubida: Date
     -descripcion: string
+    -rutaArchivo: string [0..1]
     --
     +crearMultimedia(p_tipo: TipoMultimedia, p_nombre: string, p_fechaSubida: Date, p_descripcion: string, p_carpeta_oid: long <<oid>>): Multimedia <<New>>
     +borrarMultimedia(p_oid: long <<oid>>): void <<Destroy>>
     +modificarMultimedia(p_oid: long <<oid>>, p_tipo: TipoMultimedia, p_nombre: string, p_fechaSubida: Date, p_descripcion: string, p_carpeta_oid: long <<oid>>): void <<Modifier>>
     +leerMultimediaOID(p_oid: long <<oid>>): Multimedia <<ReadOID>>
     +leerTodasMultimdia(): Multimedia[*] <<ReadAll>>
+    +delTipo(p_tipo: TipoMultimedia): Multimedia[*] <<ReadFilter>>
     +subirContenidoMultimedia(p_carpeta_oid: long <<oid>>, p_tipo: TipoMultimedia, p_nombre: string): Multimedia <<Custom>>
     +moverDeCarpeta(p_oid: long <<oid>>, p_nuevaCarpeta_oid: long <<oid>>): void <<Custom>>
   }
@@ -174,6 +220,7 @@ package "ModeloDeDominio_Odyss" {
     +modificarCollage(p_oid: long <<oid>>, p_urlImagen: string, p_fechaCreacion: Date, p_viaje_oid: long <<oid>>): void <<Modifier>>
     +leerCollageOID(p_oid: long <<oid>>): Collage <<ReadOID>>
     +leerTodasCollages(): Collage[*] <<ReadAll>>
+    +delAnyo(p_anyo: int): Collage[*] <<ReadFilter>>
     +generarCollageAutomatico(p_viaje_oid: long <<oid>>): Collage <<Custom>>
   }
 
@@ -186,25 +233,30 @@ package "ModeloDeDominio_Odyss" {
     -tipoAviso: TipoAviso
     -enviado: bool
     --
-    +crearRecordatorio(p_titulo: string, p_detalles: string, p_fecha: Date, p_hora: Time, p_tipoAviso: TipoAviso, p_enviado: bool): Recordatorio <<New>>
+    +crearRecordatorio(p_titulo: string, p_detalles: string, p_fecha: Date, p_hora: Time, p_tipoAviso: TipoAviso, p_enviado: bool, p_destinatario_oid: long <<oid>>): Recordatorio <<New>>
     +borrarRecordatorio(p_oid: long <<oid>>): void <<Destroy>>
     +modificarRecordatorio(p_oid: long <<oid>>, p_titulo: string, p_detalles: string, p_fecha: Date, p_hora: Time, p_tipoAviso: TipoAviso, p_enviado: bool): void <<Modifier>>
     +leerRecordatorioOID(p_oid: long <<oid>>): Recordatorio <<ReadOID>>
     +leerTodosRecordatorios(): Recordatorio[*] <<ReadAll>>
+    +pendientes(): Recordatorio[*] <<ReadFilter>>
     +programarAviso(p_oid: long <<oid>>, p_fecha: Date, p_hora: Time, p_tipo: TipoAviso): void <<Custom>>
     +enviarNotificacion(p_oid: long <<oid>>): void <<Custom>>
+    +asignarTarea(p_oid: long <<oid>>, p_tarea_oid: long <<oid>>): void <<Relationer>> RecordatorioTarea.tarea
+    +desasignarTarea(p_oid: long <<oid>>, p_tarea_oid: long <<oid>>): void <<Unrelationer>> RecordatorioTarea.tarea
   }
 
   class Checklist <<AggregateRoot>> {
     -id: long <<oid>>
     -nombre: string
     --
-    +crearChecklist(p_nombre: string): Checklist <<New>>
+    +crearChecklist(p_nombre: string, p_propietario_oid: long <<oid>>): Checklist <<New>>
     +borrarChecklist(p_oid: long <<oid>>): void <<Destroy>>
     +modificarChecklist(p_oid: long <<oid>>, p_nombre: string): void <<Modifier>>
     +leerChecklistOID(p_oid: long <<oid>>): Checklist <<ReadOID>>
     +leerTodosChecklists(): Checklist[*] <<ReadAll>>
-    +vaciarChecklist(p_oid: long <<oid>>): void <<Custom>>
+    +conTareas(): Checklist[*] <<ReadFilter>>
+    +vaciarChecklist(p_oid: long <<oid>>): void <<CustomTransaction>>
+    +agregarTarea(p_oid: long <<oid>>, p_tareas_oid: long[*] <<oid>>): void <<Relationer>> ChecklistTarea.tareas
   }
 
   class Tarea {
@@ -217,6 +269,7 @@ package "ModeloDeDominio_Odyss" {
     +modificarTarea(p_oid: long <<oid>>, p_descripcion: string, p_completada: bool, p_checklist_oid: long <<oid>>): void <<Modifier>>
     +leerTareaOID(p_oid: long <<oid>>): Tarea <<ReadOID>>
     +leerTodasTareas(): Tarea[*] <<ReadAll>>
+    +porEstado(p_completada: bool): Tarea[*] <<ReadFilter>>
     +cambiarEstadoTarea(p_oid: long <<oid>>, p_completada: bool): void <<Custom>>
   }
 
@@ -231,24 +284,28 @@ package "ModeloDeDominio_Odyss" {
     +modificarResena(p_oid: long <<oid>>, p_comentario: string, p_fecha: Date, p_puntuacion: int, p_viaje_oid: long <<oid>>, p_cliente_oid: long <<oid>>): void <<Modifier>>
     +leerResenaOID(p_oid: long <<oid>>): Resena <<ReadOID>>
     +leerTodasResenas(): Resena[*] <<ReadAll>>
+    +conPuntuacionMinima(p_puntuacion: int): Resena[*] <<ReadFilter>>
   }
 
-  ' Relationships
-  Viaje "viaje\n1" --> "paradas\n0..*" ParadaActividad
-  ParadaActividad "parada\n0..*" --> "ubicacion\n0..1" Ubicacion
-  Viaje "viaje\n0..*" --> "destino\n1" Destino
-  Cliente "contactosInversos\n0..*" -- "contactos\n0..*" Cliente
-  Cliente "clienteEstadisticas\n1" --> "estadisticas\n0..*" Estadisticas
-  Cliente "autor\n1" --> "viajes\n0..*" Viaje
-  Viaje "participante\n0..*" --> "compartidoCon\n0..*" Cliente
-  Viaje "viaje\n1" --> "resenas\n0..*" Resena
-  Cliente "autorResena\n1" --> "resenas\n0..*" Resena
-  Viaje "viaje\n1" --> "carpetas\n0..1" Carpeta
-  Viaje "viaje\n1" --> "collages\n0..1" Collage
-  Carpeta "carpeta\n1" --> "multimedia\n0..*" Multimedia
-  Checklist "propietarioChecklist\n1" --> "checklist\n0..*" Cliente
-  Checklist "checklist\n1" --> "tareas\n0..*" Tarea
-  Recordatorio "destinatarioRecordatorio\n1" --> "recordatorios\n0..*" Cliente
-  Recordatorio "recordatorio\n0..1" --> "tarea\n0..1" Tarea
+  Viaje "viaje\n1" -- "paradas\n0..*" ParadaActividad : ViajeParada
+  ParadaActividad "parada\n0..*" --> "ubicacion\n0..1" Ubicacion : ParadaUbicacion
+  Viaje "viaje\n1" -- "paradasDestino\n0..*" ParadaDestino : ViajeParadaDestino
+  ParadaDestino "paradas\n0..*" --> "destino\n1" Destino : ParadaDestinoDestino
+  ParadaDestino "paradaDestino\n0..1" -- "actividades\n0..*" ParadaActividad : ParadaDestinoActividad
+  Cliente "contactosInversos\n0..*" -- "contactos\n0..*" Cliente : ClienteContactos
+  Cliente "clienteEstadisticas\n1" --> "estadisticas\n0..*" Estadisticas : ClienteEstadisticas
+  Cliente "autor\n1" --> "viajes\n0..*" Viaje : ClienteViaje
+  Viaje "participante\n0..*" --> "compartidoCon\n0..*" Cliente : ViajeCliente
+  Viaje "viaje\n1" --> "resenas\n0..*" Resena : ViajeResena
+  Cliente "autorResena\n1" --> "resenas\n0..*" Resena : ClienteResena
+  Viaje "viaje\n1" --> "carpetas\n0..1" Carpeta : ViajeCarpeta
+  Viaje "viaje\n1" --> "collages\n0..1" Collage : ViajeCollage
+  Carpeta "carpetasCompartidas\n0..*" -- "compartidoCon\n0..*" Cliente : CarpetaCliente
+  Carpeta "editor\n0..*" --> "compartidoConEdicion\n0..*" Cliente : CarpetaClienteEditor
+  Carpeta "carpeta\n1" --> "multimedia\n0..*" Multimedia : CarpetaMultimedia
+  Cliente "propietario\n1" --> "checklists\n0..*" Checklist : ClienteChecklist
+  Checklist "checklist\n1" --> "tareas\n0..*" Tarea : ChecklistTarea
+  Cliente "destinatario\n1" --> "recordatorios\n0..*" Recordatorio : ClienteRecordatorio
+  Recordatorio "recordatorio\n0..1" --> "tarea\n0..1" Tarea : RecordatorioTarea
 }
 @enduml

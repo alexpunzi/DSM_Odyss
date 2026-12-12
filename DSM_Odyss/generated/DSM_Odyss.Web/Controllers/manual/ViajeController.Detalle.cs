@@ -38,7 +38,14 @@ public partial class ViajeController
             await unitOfWork.ViajeRepository.DeleteAsync(viaje);
 
             // 3. Su carpeta (con sus archivos) y su collage.
-            if (carpeta is not null) await unitOfWork.CarpetaRepository.DeleteAsync(carpeta);
+            if (carpeta is not null)
+            {
+                // El mapping generado no borra en cascada: primero los archivos de la carpeta.
+                foreach (var archivo in carpeta.Multimedia.ToList())
+                    await unitOfWork.MultimediaRepository.DeleteAsync(archivo);
+                carpeta.Multimedia.Clear();
+                await unitOfWork.CarpetaRepository.DeleteAsync(carpeta);
+            }
             if (collage is not null) await unitOfWork.CollageRepository.DeleteAsync(collage);
 
             await unitOfWork.CommitAsync();

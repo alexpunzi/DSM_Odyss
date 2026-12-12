@@ -23,7 +23,7 @@ public sealed class ManualOperationTests
             await new ClienteService(unitOfWork).AddClienteDefaultAsync(primerCliente);
             await new ClienteService(unitOfWork).AddClienteDefaultAsync(propietario);
 
-            Viaje viaje = await new ViajeService(unitOfWork).CrearViajeAsync(
+            Viaje viaje = await new ViajeService(unitOfWork).CrearViajeDeClienteAsync(
                 "Viaje de prueba",
                 new DateTime(2026, 7, 1),
                 new DateTime(2026, 7, 5),
@@ -31,8 +31,7 @@ public sealed class ManualOperationTests
                 500,
                 TipoViaje.ocio,
                 EstadoViaje.planificado,
-                propietario.Id,
-                0);
+                propietario.Id);
 
             Cliente clientePersistido = await unitOfWork.ClienteRepository.ReadAsync(propietario.Id)
                 ?? throw new InvalidOperationException("The owner was not saved.");
@@ -56,7 +55,7 @@ public sealed class ManualOperationTests
             await clienteService.AddClienteDefaultAsync(propietario);
             await clienteService.AddClienteDefaultAsync(colaborador);
 
-            Viaje viaje = await new ViajeService(unitOfWork).CrearViajeAsync(
+            Viaje viaje = await new ViajeService(unitOfWork).CrearViajeDeClienteAsync(
                 "Viaje con recuerdos",
                 new DateTime(2026, 8, 1),
                 new DateTime(2026, 8, 5),
@@ -64,11 +63,10 @@ public sealed class ManualOperationTests
                 300,
                 TipoViaje.ocio,
                 EstadoViaje.planificado,
-                propietario.Id,
-                0);
+                propietario.Id);
 
             Carpeta carpeta = await new CarpetaService(unitOfWork)
-                .CrearCarpetaAsync("Recuerdos", viaje.Id);
+                .CrearCarpetaDeViajeAsync("Recuerdos", viaje.Id);
             carpeta.CompartidoCon.Add(colaborador);
             carpeta.CompartidoConEdicion.Add(colaborador);
             Multimedia multimedia = new()
@@ -102,7 +100,7 @@ public sealed class ManualOperationTests
         {
             Cliente propietario = CrearCliente("propietario-collage");
             await new ClienteService(unitOfWork).AddClienteDefaultAsync(propietario);
-            Viaje viaje = await new ViajeService(unitOfWork).CrearViajeAsync(
+            Viaje viaje = await new ViajeService(unitOfWork).CrearViajeDeClienteAsync(
                 "Viaje con collage",
                 new DateTime(2026, 8, 1),
                 new DateTime(2026, 8, 5),
@@ -110,8 +108,7 @@ public sealed class ManualOperationTests
                 300,
                 TipoViaje.ocio,
                 EstadoViaje.planificado,
-                propietario.Id,
-                0);
+                propietario.Id);
 
             var service = new CollageService(unitOfWork);
             await service.GenerarCollageAutomaticoAsync(viaje.Id, "data:image/jpeg;base64,Zmlyc3Q=");
@@ -135,7 +132,7 @@ public sealed class ManualOperationTests
             await unitOfWork.ChecklistRepository.SaveAsync(checklist);
 
             Tarea tarea = await new TareaService(unitOfWork)
-                .CrearTareaAsync("Reservar vuelos", false, checklist.Id);
+                .CrearTareaEnChecklistAsync("Reservar vuelos", false, checklist.Id);
 
             Checklist checklistConTareas = Assert.Single(
                 await unitOfWork.ChecklistRepository.ConTareasAsync());
@@ -280,13 +277,13 @@ public sealed class ManualOperationTests
             };
             await unitOfWork.ViajeRepository.SaveAsync(original);
             var paradaDestinoService = new ParadaDestinoService(unitOfWork);
-            await paradaDestinoService.CrearParadaDestinoAsync(
+            await paradaDestinoService.CrearParadaDestinoValidadaAsync(
                 2,
                 new DateTime(2026, 7, 4),
                 new DateTime(2026, 7, 7),
                 original.Id,
                 barcelona.Id);
-            ParadaDestino primeraParada = await paradaDestinoService.CrearParadaDestinoAsync(
+            ParadaDestino primeraParada = await paradaDestinoService.CrearParadaDestinoValidadaAsync(
                 1,
                 new DateTime(2026, 7, 1),
                 new DateTime(2026, 7, 4),
@@ -303,7 +300,7 @@ public sealed class ManualOperationTests
                 .AsignarParadaDestinoAsync(actividad.Id, primeraParada.Id);
             Assert.Equal(2, (await paradaDestinoService.PorViajeAsync(original.Id)).Count);
             await Assert.ThrowsAsync<DSM_Odyss.Application.Exceptions.ModelException>(() =>
-                paradaDestinoService.CrearParadaDestinoAsync(
+                paradaDestinoService.CrearParadaDestinoValidadaAsync(
                     1,
                     new DateTime(2026, 7, 1),
                     new DateTime(2026, 7, 2),

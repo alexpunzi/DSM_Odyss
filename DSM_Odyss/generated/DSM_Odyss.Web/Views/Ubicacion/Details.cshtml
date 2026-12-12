@@ -1,4 +1,3 @@
-@* HARIA-WEB GENERATED sha256:98911f0e24ee56fbd8991e5b87b19da08997f66a4be712f9416d165f224308b6 *@
 @model DSM_Odyss.Web.ViewModels.UbicacionViewModel
 
 @{
@@ -38,7 +37,10 @@
                     <input type="hidden" name="p_oid" value="@Model.Id" />
                     <button type="submit" class="btn btn-outline-dark"><i class="bi bi-map me-1"></i>Ver en el mapa</button>
                 </form>
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
+                @if (ViewData["PuedeEditar"] is true)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
+                }
                 <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
             </div>
             </div>

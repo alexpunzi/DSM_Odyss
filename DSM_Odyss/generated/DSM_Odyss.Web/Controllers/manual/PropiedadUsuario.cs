@@ -4,6 +4,7 @@
 using DSM_Odyss.Application.Abstractions;
 using DSM_Odyss.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DSM_Odyss.Web.Controllers;
@@ -144,6 +145,55 @@ public static class PropiedadUsuario
         return ids;
     }
 
+    // Ubicaciones que usa algún viaje de otro usuario (no se pueden editar ni borrar).
+    public static async Task<HashSet<int>> UbicacionesDeOtrosAsync(this ControllerBase controller)
+    {
+        var ids = new HashSet<int>();
+        await CumpleAsync(controller, async (yo, uow) =>
+        {
+            ids.UnionWith((await ViajesDeOtrosAsync(uow, yo.Id))
+                .SelectMany(v => v.Paradas)
+                .Where(a => a.Ubicacion is not null)
+                .Select(a => a.Ubicacion!.Id));
+            return true;
+        });
+        return ids;
+    }
+
+    // ---------- Desplegables de los formularios genéricos ----------
+
+    // Checklists del usuario conectado (para crear una tarea).
+    public static async Task<List<SelectListItem>> MisListasOpcionesAsync(this ControllerBase controller)
+    {
+        var opciones = new List<SelectListItem>();
+        await CumpleAsync(controller, (yo, _) =>
+        {
+            opciones.AddRange(yo.Checklists.OrderBy(c => c.Nombre)
+                .Select(c => new SelectListItem(c.Nombre, c.Id.ToString())));
+            return Task.FromResult(true);
+        });
+        return opciones;
+    }
+
+    // Se puede reseñar un viaje visible, que no es tuyo y que aún no has reseñado.
+    public static Task<bool> PuedoResenarViajeAsync(this ControllerBase controller, int viajeId) =>
+        CumpleAsync(controller, async (yo, uow) =>
+            PuedoResenar(yo, await uow.ViajeRepository.ReadAsync(viajeId)));
+
+    public static async Task<List<SelectListItem>> ViajesParaResenarOpcionesAsync(this ControllerBase controller)
+    {
+        var opciones = new List<SelectListItem>();
+        await CumpleAsync(controller, async (yo, uow) =>
+        {
+            opciones.AddRange((await uow.ViajeRepository.ReadAllAsync())
+                .Where(v => PuedoResenar(yo, v))
+                .OrderBy(v => v.Titulo)
+                .Select(v => new SelectListItem(v.Titulo, v.Id.ToString())));
+            return true;
+        });
+        return opciones;
+    }
+
     // ---------- Utilidades internas ----------
 
     // Lee al usuario conectado y evalúa la condición con la sesión de base de datos abierta
@@ -162,6 +212,11 @@ public static class PropiedadUsuario
         (viaje.EsPublico ||
          yo.Viajes.Any(v => v.Id == viaje.Id) ||
          viaje.CompartidoCon.Any(c => c.Id == yo.Id));
+
+    private static bool PuedoResenar(Cliente yo, Viaje? viaje) =>
+        PuedoVer(yo, viaje) &&
+        !yo.Viajes.Any(v => v.Id == viaje!.Id) &&
+        !viaje!.Resenas.Any(r => yo.Resenas.Any(mia => mia.Id == r.Id));
 
     private static bool PuedoEditar(Cliente yo, Carpeta? carpeta) =>
         carpeta is not null &&

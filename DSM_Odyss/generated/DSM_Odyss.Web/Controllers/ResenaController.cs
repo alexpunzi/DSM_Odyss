@@ -73,6 +73,8 @@ public partial class ResenaController : Controller
     /*PROTECTED REGION ID(ResenaController_Details_GET_body) ENABLED START*/
         // Seguridad: solo reseñas propias o de viajes que se pueden ver.
         if (!await this.PuedoVerResenaAsync(id)) return Forbid();
+        // El botón "Editar" solo se muestra si se puede editar.
+        ViewData["PuedeEditar"] = await this.EsMiResenaAsync(id);
 
         var entity = await _resenaService.LeerResenaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -98,10 +100,12 @@ public partial class ResenaController : Controller
     public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.ResenaViewModel model, int p_viaje_oid, int p_cliente_oid)
     {
     /*PROTECTED REGION ID(ResenaController_Create_POST_body) ENABLED START*/
-        // Seguridad: se reseña como uno mismo, un viaje visible y que no es propio.
-        if (!this.EsElUsuarioConectado(p_cliente_oid) ||
-            !await this.PuedoVerViajeAsync(p_viaje_oid) ||
-            await this.EsMiViajeAsync(p_viaje_oid)) return Forbid();
+        // Seguridad: la reseña siempre es del usuario conectado, y solo de un viaje
+        // visible, que no es suyo y que aún no ha reseñado.
+        if (this.UsuarioConectadoId() is not int miId) return Challenge();
+        p_cliente_oid = miId;
+        if (!await this.PuedoResenarViajeAsync(p_viaje_oid))
+            ModelState.AddModelError("p_viaje_oid", "Elige un viaje que puedas reseñar.");
 
 
 
@@ -118,7 +122,7 @@ public partial class ResenaController : Controller
             return View(model);
         }
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction("Details", "Viaje", new { id = p_viaje_oid });
     /*PROTECTED REGION END*/
     }
 

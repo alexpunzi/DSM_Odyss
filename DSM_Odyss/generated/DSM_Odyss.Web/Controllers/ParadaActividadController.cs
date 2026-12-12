@@ -51,6 +51,8 @@ public partial class ParadaActividadController : Controller
     /*PROTECTED REGION ID(ParadaActividadController_Details_GET_body) ENABLED START*/
         // Seguridad: solo actividades de viajes que se pueden ver.
         if (!await this.PuedoVerActividadAsync(id)) return Forbid();
+        // El botón "Editar" solo se muestra si se puede editar.
+        ViewData["PuedeEditar"] = await this.EsMiActividadAsync(id);
 
         var entity = await _paradaActividadService.LeerParadaActividadOIDAsync(id);
         if (entity is null) return NotFound();

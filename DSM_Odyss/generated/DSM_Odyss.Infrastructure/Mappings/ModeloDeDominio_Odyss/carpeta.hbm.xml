@@ -10,7 +10,7 @@
       <column name="nombre" not-null="true"/>
     </property>
     <property name="PublicShareToken" type="String">
-      <column name="publicShareToken" />
+      <column name="publicShareToken"/>
     </property>
     <bag name="CompartidoCon" table="REL_CarpetaCliente">
       <key>
@@ -22,13 +22,13 @@
     </bag>
     <bag name="CompartidoConEdicion" table="REL_CarpetaClienteEditor">
       <key>
-        <column name="FK_Carpeta_compartidoCon"/>
+        <column name="FK_Carpeta_compartidoConEdicion"/>
       </key>
       <many-to-many class="Cliente">
-        <column name="FK_Cliente_carpetasCompartidas"/>
+        <column name="FK_Cliente_editor"/>
       </many-to-many>
     </bag>
-    <bag name="Multimedia" cascade="all-delete-orphan">
+    <bag name="Multimedia">
       <key>
         <column name="FK_Carpeta_multimedia"/>
       </key>

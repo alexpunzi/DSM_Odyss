@@ -55,9 +55,9 @@ public partial class ViajeController : Controller
     /*PROTECTED REGION END*/
     }
 
-    [AllowAnonymous]
     [HttpGet]
-    /*PROTECTED REGION ID(ViajeController_Details_GET_attributes) START*/
+    /*PROTECTED REGION ID(ViajeController_Details_GET_attributes) ENABLED START*/
+    [AllowAnonymous]
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
@@ -155,7 +155,7 @@ public partial class ViajeController : Controller
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(ViajeController_Create_POST_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> Create(ViajeViewModel model)
+    public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.ViajeViewModel model, int p_autor_oid)
     {
     /*PROTECTED REGION ID(ViajeController_Create_POST_body) ENABLED START*/
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
@@ -166,21 +166,21 @@ public partial class ViajeController : Controller
 
         await LoadFormOptionsAsync(model, unitOfWork);
 
-        if (!int.TryParse(User.Identity?.Name, out var p_autor_oid))
+        if (!int.TryParse(User.Identity?.Name, out var autorId))
             return Challenge();
-        if (await unitOfWork.ClienteRepository.ReadAsync(p_autor_oid) is null)
+        if (await unitOfWork.ClienteRepository.ReadAsync(autorId) is null)
             return Forbid();
 
         if (!ModelState.IsValid) return View(model);
         if (model.CarpetasId is int carpetaId &&
-            !await IsOwnerOfCarpetaAsync(unitOfWork, carpetaId, p_autor_oid))
+            !await IsOwnerOfCarpetaAsync(unitOfWork, carpetaId, autorId))
             return Forbid();
 
         await unitOfWork.BeginTransactionAsync("MVC.Viaje.Create");
         try
         {
             // Crear el viaje
-            var entity = await service.CrearViajeAsync(
+            var entity = await service.CrearViajeDeClienteAsync(
                 model.Titulo,
                 model.FechaInicio,
                 model.FechaFin,
@@ -188,8 +188,7 @@ public partial class ViajeController : Controller
                 model.Presupuesto,
                 model.TipoViaje,
                 model.Estado,
-                p_autor_oid,
-                model.CarpetasId.GetValueOrDefault()
+                autorId
             );
 
             if (model.CarpetasId is int referenceCarpetas)
@@ -252,7 +251,7 @@ public partial class ViajeController : Controller
                 }
 
                 // Crear ParadaDestino enlazada al Viaje y al Destino con orden único
-                var paradaDestino = await paradaDestinoService.CrearParadaDestinoAsync(
+                var paradaDestino = await paradaDestinoService.CrearParadaDestinoValidadaAsync(
                     ordenActual,
                     itemDestino.FechaLlegada,
                     itemDestino.FechaSalida,
@@ -363,8 +362,7 @@ public partial class ViajeController : Controller
                 model.Presupuesto,
                 model.TipoViaje,
                 model.Estado,
-                p_autor_oid,
-                model.CarpetasId.GetValueOrDefault()
+                p_autor_oid
             );
 
             if (model.CarpetasId is int referenceCarpetas)

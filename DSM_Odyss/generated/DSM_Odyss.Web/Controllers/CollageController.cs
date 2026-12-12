@@ -53,6 +53,8 @@ public partial class CollageController : Controller
     /*PROTECTED REGION ID(CollageController_Details_GET_body) ENABLED START*/
         // Seguridad: el collage es la portada del viaje, se ve si se puede ver el viaje.
         if (!await this.PuedoVerCollageAsync(id)) return Forbid();
+        // El botón "Editar" solo se muestra si se puede editar.
+        ViewData["PuedeEditar"] = await this.EsMiCollageAsync(id);
 
         var entity = await _collageService.LeerCollageOIDAsync(id);
         if (entity is null) return NotFound();
@@ -65,9 +67,11 @@ public partial class CollageController : Controller
     /*PROTECTED REGION END*/
     public IActionResult Create()
     {
-    /*PROTECTED REGION ID(CollageController_Create_GET_body) START*/
+    /*PROTECTED REGION ID(CollageController_Create_GET_body) ENABLED START*/
+        // Se crea desde la carpeta del viaje (aquí no se podría subir el archivo).
+        TempData["CarpetaMensaje"] = "El collage se genera automáticamente con las fotos de la carpeta de cada viaje.";
+        return RedirectToAction("Index", "Carpeta");
 
-        return View(new DSM_Odyss.Web.ViewModels.CollageViewModel());
     /*PROTECTED REGION END*/
     }
 

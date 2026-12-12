@@ -112,7 +112,7 @@ public partial class ViajeController
                 }
             }
 
-            paradaPorIndice[i] = await paradaDestinoService.CrearParadaDestinoAsync(
+            paradaPorIndice[i] = await paradaDestinoService.CrearParadaDestinoValidadaAsync(
                 ordenActual, itemDestino.FechaLlegada, itemDestino.FechaSalida, entity.Id, destinoOid);
             ordenActual++;
         }

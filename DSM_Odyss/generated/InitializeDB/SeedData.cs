@@ -188,7 +188,7 @@ public static class SeedData
                 (string Nombre, int Dia, string Hora, string? Detalles, int Etapa)[] actividades)
             {
                 var fin = inicio.AddDays(etapas.Sum(e => e.Dias));
-                var viaje = await viajeService.CrearViajeAsync(titulo, inicio, fin, esPublico, presupuesto, tipo, estado, autor.Id, 0);
+                var viaje = await viajeService.CrearViajeDeClienteAsync(titulo, inicio, fin, esPublico, presupuesto, tipo, estado, autor.Id);
 
                 var paradas = new List<ParadaDestino>();
                 var llegada = inicio;
@@ -197,7 +197,7 @@ public static class SeedData
                 {
                     var salida = llegada.AddDays(etapa.Dias);
                     var destinoId = await DestinoAsync(etapa.Pais, etapa.Ciudad);
-                    paradas.Add(await paradaDestinoService.CrearParadaDestinoAsync(orden++, llegada, salida, viaje.Id, destinoId));
+                    paradas.Add(await paradaDestinoService.CrearParadaDestinoValidadaAsync(orden++, llegada, salida, viaje.Id, destinoId));
                     llegada = salida;
                 }
 
@@ -214,7 +214,7 @@ public static class SeedData
                     await uow.ParadaActividadRepository.SaveAsync(actividad);
                 }
 
-                var carpeta = await carpetaService.CrearCarpetaAsync($"Fotos de {titulo}", viaje.Id);
+                var carpeta = await carpetaService.CrearCarpetaDeViajeAsync($"Fotos de {titulo}", viaje.Id);
                 return (viaje, carpeta);
             }
 
@@ -231,9 +231,9 @@ public static class SeedData
             // Crea un checklist con sus tareas (true = hecha).
             async Task ChecklistAsync(Cliente propietario, string nombre, params (string Descripcion, bool Hecha)[] tareas)
             {
-                var checklist = await checklistService.CrearChecklistAsync(nombre, propietario.Id);
+                var checklist = await checklistService.CrearChecklistDeClienteAsync(nombre, propietario.Id);
                 foreach (var tarea in tareas)
-                    await tareaService.CrearTareaAsync(tarea.Descripcion, tarea.Hecha, checklist.Id);
+                    await tareaService.CrearTareaEnChecklistAsync(tarea.Descripcion, tarea.Hecha, checklist.Id);
             }
 
             // Comparte la carpeta de un viaje (como hace CarpetaController.ActualizarPermiso).
@@ -482,19 +482,19 @@ public static class SeedData
             var ayer = hoy.AddDays(-1);
             var semana = hoy.AddDays(7);
 
-            await recordatorioService.CrearRecordatorioAsync("Comprar billetes a Lisboa", "Mirar vuelos baratos", ayer, ayer.AddHours(10), TipoAviso.alarma, false, aitana.Id);
-            await recordatorioService.CrearRecordatorioAsync("Renovar el pasaporte", string.Empty, semana, semana.AddHours(9), TipoAviso.notificacion, false, aitana.Id);
-            await recordatorioService.CrearRecordatorioAsync("Entradas del musical en Londres", "Mirar precios en el West End", hoy.AddDays(14), hoy.AddDays(14).AddHours(20), TipoAviso.notificacion, false, aitana.Id);
-            await recordatorioService.CrearRecordatorioAsync("Revisar el seguro de viaje", string.Empty, hoy.AddDays(-20), hoy.AddDays(-20).AddHours(12), TipoAviso.notificacion, true, aitana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Comprar billetes a Lisboa", "Mirar vuelos baratos", ayer, ayer.AddHours(10), TipoAviso.alarma, false, aitana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Renovar el pasaporte", string.Empty, semana, semana.AddHours(9), TipoAviso.notificacion, false, aitana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Entradas del musical en Londres", "Mirar precios en el West End", hoy.AddDays(14), hoy.AddDays(14).AddHours(20), TipoAviso.notificacion, false, aitana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Revisar el seguro de viaje", string.Empty, hoy.AddDays(-20), hoy.AddDays(-20).AddHours(12), TipoAviso.notificacion, true, aitana.Id);
 
-            await recordatorioService.CrearRecordatorioAsync("Revisar fotos de Japón", "Elegir las mejores para el collage", ayer, ayer.AddHours(20), TipoAviso.notificacion, true, juana.Id);
-            await recordatorioService.CrearRecordatorioAsync("Planificar el próximo viaje", "¿Escocia o Irlanda?", semana, semana.AddHours(18), TipoAviso.notificacion, false, juana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Revisar fotos de Japón", "Elegir las mejores para el collage", ayer, ayer.AddHours(20), TipoAviso.notificacion, true, juana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Planificar el próximo viaje", "¿Escocia o Irlanda?", semana, semana.AddHours(18), TipoAviso.notificacion, false, juana.Id);
 
-            await recordatorioService.CrearRecordatorioAsync("Devolver la autocaravana", "Antes de las 10:00 en Reikiavik", islandia.Viaje.FechaFin, islandia.Viaje.FechaFin.AddHours(9), TipoAviso.alarma, false, trinity.Id);
-            await recordatorioService.CrearRecordatorioAsync("Mirar la previsión de auroras", string.Empty, ayer, ayer.AddHours(21), TipoAviso.notificacion, false, trinity.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Devolver la autocaravana", "Antes de las 10:00 en Reikiavik", islandia.Viaje.FechaFin, islandia.Viaje.FechaFin.AddHours(9), TipoAviso.alarma, false, trinity.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Mirar la previsión de auroras", string.Empty, ayer, ayer.AddHours(21), TipoAviso.notificacion, false, trinity.Id);
 
-            await recordatorioService.CrearRecordatorioAsync("Reservar hotel en Berlín", "Cerca del recinto del congreso", semana, semana.AddHours(18), TipoAviso.notificacion, false, alex.Id);
-            await recordatorioService.CrearRecordatorioAsync("Facturar online el vuelo a Nueva York", string.Empty, new DateTime(2026, 12, 19), new DateTime(2026, 12, 19, 10, 0, 0), TipoAviso.alarma, false, alex.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Reservar hotel en Berlín", "Cerca del recinto del congreso", semana, semana.AddHours(18), TipoAviso.notificacion, false, alex.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Facturar online el vuelo a Nueva York", string.Empty, new DateTime(2026, 12, 19), new DateTime(2026, 12, 19, 10, 0, 0), TipoAviso.alarma, false, alex.Id);
 
             // ---------- 8. Fotos de las carpetas (y portada) ----------
             // Igual que en la web: se sube una foto a la carpeta del viaje y con ella se genera el collage,

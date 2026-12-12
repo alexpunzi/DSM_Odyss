@@ -1,4 +1,3 @@
-@* HARIA-WEB GENERATED sha256:016dfd29b82f948bd6d4cc71b159a1540c9cfbc671597ac9c45ece1a7adfd840 *@
 @model DSM_Odyss.Web.ViewModels.TareaViewModel
 
 @{
@@ -26,6 +25,16 @@
             <input asp-for="Completada" class="form-check-input" />
             <label asp-for="Completada" class="form-check-label"></label>
             <span asp-validation-for="Completada" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label for="p_checklist_oid" class="form-label">Lista</label>
+            <select id="p_checklist_oid" name="p_checklist_oid" class="form-select" asp-items="@(ViewData["Opciones"] as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)">
+                <option value="">Elige una de tus listas…</option>
+            </select>
+            @if (!((ViewData["Opciones"] as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)?.Any() ?? false))
+            {
+                <div class="form-text">Todavía no tienes listas. Crea primero un checklist.</div>
+            }
         </div>
                 </div>
                 <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">

@@ -51,6 +51,8 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION ID(ParadaDestinoController_Details_GET_body) ENABLED START*/
         // Seguridad: solo paradas de viajes que se pueden ver.
         if (!await this.PuedoVerParadaDestinoAsync(id)) return Forbid();
+        // El botón "Editar" solo se muestra si se puede editar.
+        ViewData["PuedeEditar"] = await this.EsMiParadaDestinoAsync(id);
 
         var entity = await _paradaDestinoService.LeerParadaDestinoOIDAsync(id);
         if (entity is null) return NotFound();
@@ -78,7 +80,7 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.ParadaDestinoViewModel model)
     {
-    /*PROTECTED REGION ID(ParadaDestinoController_Create_POST_body) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_Create_POST_body) ENABLED START*/
 
 
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
@@ -103,7 +105,7 @@ public partial class ParadaDestinoController : Controller
         try
         {
 
-            var entity = await service.CrearParadaDestinoAsync(model.Orden, model.FechaLlegada, model.FechaSalida, model.ViajeId.GetValueOrDefault(), model.DestinoId.GetValueOrDefault());
+            var entity = await service.CrearParadaDestinoValidadaAsync(model.Orden, model.FechaLlegada, model.FechaSalida, model.ViajeId.GetValueOrDefault(), model.DestinoId.GetValueOrDefault());
             entity.Viaje = model.ViajeId is int referenceViaje
                 ? await unitOfWork.ViajeRepository.ReadAsync(referenceViaje) ?? throw new InvalidOperationException("El registro seleccionado de Viaje ya no existe.") : null!;
             entity.Destino = model.DestinoId is int referenceDestino
@@ -177,7 +179,7 @@ public partial class ParadaDestinoController : Controller
         try
         {
 
-            await service.ModificarParadaDestinoAsync(id, model.Orden, model.FechaLlegada, model.FechaSalida, model.ViajeId.GetValueOrDefault(), model.DestinoId.GetValueOrDefault());
+            await service.ModificarParadaDestinoValidadaAsync(id, model.Orden, model.FechaLlegada, model.FechaSalida, model.ViajeId.GetValueOrDefault(), model.DestinoId.GetValueOrDefault());
             entity.Viaje = model.ViajeId is int referenceViaje
                 ? await unitOfWork.ViajeRepository.ReadAsync(referenceViaje) ?? throw new InvalidOperationException("El registro seleccionado de Viaje ya no existe.") : null!;
             entity.Destino = model.DestinoId is int referenceDestino

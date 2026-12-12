@@ -61,7 +61,9 @@ public partial class DestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
-    /*PROTECTED REGION ID(DestinoController_Details_GET_body) START*/
+    /*PROTECTED REGION ID(DestinoController_Details_GET_body) ENABLED START*/
+        // El botón "Editar" solo se muestra si se puede editar.
+        ViewData["PuedeEditar"] = await this.PuedoModificarDestinoAsync(id);
 
         var entity = await _destinoService.LeerDestinoOIDAsync(id);
         if (entity is null) return NotFound();

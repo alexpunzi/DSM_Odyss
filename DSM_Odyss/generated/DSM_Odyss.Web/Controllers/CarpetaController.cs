@@ -84,12 +84,15 @@ public partial class CarpetaController : Controller
     }
 
     [HttpGet]
+    /*PROTECTED REGION ID(CarpetaController_Details_GET_attributes) ENABLED START*/
     [AllowAnonymous]
-    /*PROTECTED REGION ID(CarpetaController_Details_GET_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> Details(int id, string? token, string? q)
+    public async Task<IActionResult> Details(int id)
     {
     /*PROTECTED REGION ID(CarpetaController_Details_GET_body) ENABLED START*/
+        // La firma generada solo recibe el id: el enlace público (token) y la búsqueda (q) llegan por la URL.
+        string? token = Request.Query["token"];
+        string? q = Request.Query["q"];
         await using var unitOfWork = _unitOfWorkFactory.Create();
         var context = await LoadCarpetaContextAsync(unitOfWork, id);
         if (context is null) return NotFound();
@@ -204,23 +207,11 @@ public partial class CarpetaController : Controller
     [HttpGet]
     /*PROTECTED REGION ID(CarpetaController_Create_GET_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> Create(int viajeId)
+    public IActionResult Create()
     {
     /*PROTECTED REGION ID(CarpetaController_Create_GET_body) ENABLED START*/
-        if (!TryGetCurrentClientId(out var clientId)) return Challenge();
-        await using var unitOfWork = _unitOfWorkFactory.Create();
-        var viaje = await unitOfWork.ViajeRepository.ReadAsync(viajeId);
-        if (viaje is null) return NotFound();
-        if (!await IsOwnerOfTripAsync(unitOfWork, viajeId, clientId)) return Forbid();
-        if (viaje.Carpetas is not null)
-            return RedirectToAction(nameof(Details), new { id = viaje.Carpetas.Id });
-
-        return View(new DSM_Odyss.Web.ViewModels.CarpetaViewModel
-        {
-            ViajeId = viajeId,
-            ViajeTitulo = viaje.Titulo,
-            Nombre = $"Recuerdos de {viaje.Titulo}"
-        });
+        // La carpeta se crea para un viaje: el formulario está en la acción manual Nueva(viajeId).
+        return RedirectToAction(nameof(Nueva), new { viajeId = Request.Query["viajeId"].ToString() });
     /*PROTECTED REGION END*/
     }
 
@@ -228,7 +219,7 @@ public partial class CarpetaController : Controller
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(CarpetaController_Create_POST_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.CarpetaViewModel model)
+    public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.CarpetaViewModel model, int p_viaje_oid)
     {
     /*PROTECTED REGION ID(CarpetaController_Create_POST_body) ENABLED START*/
         if (!TryGetCurrentClientId(out var clientId)) return Challenge();
@@ -243,7 +234,7 @@ public partial class CarpetaController : Controller
 
         try
         {
-            var carpeta = await new CarpetaService(unitOfWork).CrearCarpetaAsync(model.Nombre, model.ViajeId);
+            var carpeta = await new CarpetaService(unitOfWork).CrearCarpetaDeViajeAsync(model.Nombre, model.ViajeId);
             return RedirectToAction(nameof(Details), new { id = carpeta.Id });
         }
         catch (Exception error) when (error is not OperationCanceledException)
@@ -275,7 +266,7 @@ public partial class CarpetaController : Controller
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(CarpetaController_Edit_POST_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.CarpetaViewModel model)
+    public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.CarpetaViewModel model, int p_viaje_oid)
     {
     /*PROTECTED REGION ID(CarpetaController_Edit_POST_body) ENABLED START*/
         if (!TryGetCurrentClientId(out var clientId)) return Challenge();
@@ -342,6 +333,10 @@ public partial class CarpetaController : Controller
                 viaje.Carpetas = null;
                 await unitOfWork.ViajeRepository.SaveAsync(viaje);
             }
+            // El mapping generado no borra en cascada: primero los archivos de la carpeta.
+            foreach (var archivo in context.Carpeta.Multimedia.ToList())
+                await unitOfWork.MultimediaRepository.DeleteAsync(archivo);
+            context.Carpeta.Multimedia.Clear();
             await unitOfWork.CarpetaRepository.DeleteAsync(context.Carpeta);
             await unitOfWork.CommitAsync();
         }
@@ -443,55 +438,5 @@ public partial class CarpetaController : Controller
         await unitOfWork.CarpetaRepository.SaveAsync(context.Carpeta);
         return NoContent();
     /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EliminarArchivo(int carpetaId, int archivoId)
-    {
-        if (!TryGetCurrentClientId(out var clientId)) return Challenge();
-
-        await using var unitOfWork = _unitOfWorkFactory.Create();
-        var context = await LoadCarpetaContextAsync(unitOfWork, carpetaId);
-        if (context is null) return NotFound();
-        if (!CanEdit(context, clientId)) return Forbid();
-
-        var archivo = context.Carpeta.Multimedia.FirstOrDefault(m => m.Id == archivoId);
-        if (archivo is null)
-        {
-            TempData["CarpetaError"] = "No se ha encontrado el archivo en esta carpeta.";
-            return RedirectToAction(nameof(Details), new { id = carpetaId });
-        }
-
-        var rutaArchivo = archivo.RutaArchivo;
-        var eraFoto = archivo.Tipo == TipoMultimedia.foto;
-
-        await unitOfWork.BeginTransactionAsync("MVC.Carpeta.EliminarArchivo");
-        try
-        {
-            context.Carpeta.Multimedia.Remove(archivo);
-            await unitOfWork.MultimediaRepository.DeleteAsync(archivo);
-            await unitOfWork.CarpetaRepository.SaveAsync(context.Carpeta);
-            await unitOfWork.CommitAsync();
-        }
-        catch
-        {
-            await unitOfWork.RollbackAsync();
-            throw;
-        }
-
-        if (!string.IsNullOrWhiteSpace(rutaArchivo))
-        {
-            TryDeleteUploadedFile(rutaArchivo);
-        }
-
-        // Si se borró una foto y aún quedan fotos, marcamos para regenerar el collage
-        if (eraFoto && context.Carpeta.Multimedia.Any(m => m.Tipo == TipoMultimedia.foto))
-        {
-            TempData["GenerarCollage"] = true;
-        }
-
-        TempData["CarpetaMensaje"] = "El recuerdo se ha eliminado correctamente.";
-        return RedirectToAction(nameof(Details), new { id = carpetaId });
     }
 }

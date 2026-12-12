@@ -2,8 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace DSM_Odyss.Web.ViewModels;
 
-public class EstadisticasViewModel
+public sealed class EstadisticasViewModel : IValidatableObject
 {
+    /*PROTECTED REGION ID(EstadisticasViewModel_generated) ENABLED START*/
+    [Key]
     public int Id { get; set; }
 
     [Display(Name = "Año")]
@@ -18,6 +20,15 @@ public class EstadisticasViewModel
     [Display(Name = "Destino más visitado")]
     public string? DestinoMasVisitado { get; set; }
 
+
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        foreach (var result in ValidateAdditional(validationContext)) yield return result;
+    }
+    /*PROTECTED REGION END*/
+
+    /*PROTECTED REGION ID(EstadisticasViewModel_manual) ENABLED START*/
     // --- Propiedades extendidas para RF-05, RF-11, RF-12 y Mockup M13 ---
     public string NombreUsuario { get; set; } = string.Empty;
     public int TotalViajes { get; set; }
@@ -27,4 +38,11 @@ public class EstadisticasViewModel
     public List<string> PaisesColoreados { get; set; } = new();
     public List<int> AnyosDisponibles { get; set; } = new();
     public string? MensajePassportRecap { get; set; }
+
+    private IEnumerable<ValidationResult> ValidateAdditional(ValidationContext validationContext)
+    {
+        yield break;
+    }
+
+    /*PROTECTED REGION END*/
 }

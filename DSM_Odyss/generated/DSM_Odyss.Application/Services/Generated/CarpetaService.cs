@@ -43,28 +43,12 @@ public sealed partial class CarpetaService : ServiceEntity<Carpeta>
 
     public async Task<Carpeta> CrearCarpetaAsync(string p_nombre, int p_viaje_oid)
     {
-        Viaje viaje = await _unitOfWork.ViajeRepository.ReadAsync(p_viaje_oid)
-            ?? throw new ModelException("Viaje not found.");
-        if (viaje.Carpetas is not null)
+        Carpeta entity = new Carpeta
         {
-            throw new ModelException("El viaje ya tiene una carpeta.");
-        }
+            Nombre = p_nombre,
+        };
 
-        Carpeta entity = new() { Nombre = p_nombre };
-
-        await _unitOfWork.BeginTransactionAsync("Carpeta.CrearCarpeta");
-        try
-        {
-            await _repository.SaveAsync(entity);
-            viaje.Carpetas = entity;
-            await _unitOfWork.ViajeRepository.SaveAsync(viaje);
-            await _unitOfWork.CommitAsync();
-        }
-        catch
-        {
-            await _unitOfWork.RollbackAsync();
-            throw;
-        }
+        await _repository.SaveAsync(entity);
         return entity;
     }
 
