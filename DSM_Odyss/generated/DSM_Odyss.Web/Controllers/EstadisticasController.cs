@@ -114,6 +114,8 @@ public partial class EstadisticasController : Controller
     public async Task<IActionResult> Details(int id)
     {
     /*PROTECTED REGION ID(EstadisticasController_Details_GET_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.SonMisEstadisticasAsync(id)) return Forbid();
         var entity = await _estadisticasService.LeerEstadisticasOIDAsync(id);
         if (entity is null) return NotFound();
         return View(EstadisticasAssembler.ToViewModel(entity));
@@ -138,6 +140,8 @@ public partial class EstadisticasController : Controller
     public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.EstadisticasViewModel model, int p_cliente_oid)
     {
     /*PROTECTED REGION ID(EstadisticasController_Create_POST_body) ENABLED START*/
+        // Seguridad: solo se crean estadísticas para uno mismo.
+        if (!this.EsElUsuarioConectado(p_cliente_oid)) return Forbid();
         ModelState.Remove(nameof(model.Anyo));
         ModelState.Remove(nameof(model.PaisesVisitados));
         ModelState.Remove(nameof(model.FotosSubidas));
@@ -166,6 +170,8 @@ public partial class EstadisticasController : Controller
     public async Task<IActionResult> Edit(int id)
     {
     /*PROTECTED REGION ID(EstadisticasController_Edit_GET_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.SonMisEstadisticasAsync(id)) return Forbid();
         var entity = await _estadisticasService.LeerEstadisticasOIDAsync(id);
         if (entity is null) return NotFound();
         return View(EstadisticasAssembler.ToViewModel(entity));
@@ -180,6 +186,8 @@ public partial class EstadisticasController : Controller
     public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.EstadisticasViewModel model, int p_cliente_oid)
     {
     /*PROTECTED REGION ID(EstadisticasController_Edit_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.SonMisEstadisticasAsync(id)) return Forbid();
         ModelState.Remove(nameof(model.Anyo));
         ModelState.Remove(nameof(model.PaisesVisitados));
         ModelState.Remove(nameof(model.FotosSubidas));
@@ -206,6 +214,8 @@ public partial class EstadisticasController : Controller
     public async Task<IActionResult> Delete(int id)
     {
     /*PROTECTED REGION ID(EstadisticasController_Delete_GET_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.SonMisEstadisticasAsync(id)) return Forbid();
         var entity = await _estadisticasService.LeerEstadisticasOIDAsync(id);
         if (entity is null) return NotFound();
         return View(EstadisticasAssembler.ToViewModel(entity));
@@ -220,6 +230,8 @@ public partial class EstadisticasController : Controller
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
     /*PROTECTED REGION ID(EstadisticasController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.SonMisEstadisticasAsync(id)) return Forbid();
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.EstadisticasViewModel());
         await _estadisticasService.BorrarEstadisticasAsync(id);
         return RedirectToAction(nameof(Index));
@@ -233,8 +245,10 @@ public partial class EstadisticasController : Controller
     {
     /*PROTECTED REGION ID(EstadisticasController_DelAnyo_GET_body) ENABLED START*/
         var anyo = p_anyo > 0 ? p_anyo : DateTime.Now.Year;
+        // Seguridad: solo las estadísticas del usuario conectado.
+        var mias = await this.MisIdsAsync(yo => yo.Estadisticas.Select(e => e.Id));
         var result = await _estadisticasService.DelAnyoAsync(anyo);
-        var items = result.Select(EstadisticasAssembler.ToViewModel).ToList();
+        var items = result.Where(e => mias.Contains(e.Id)).Select(EstadisticasAssembler.ToViewModel).ToList();
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(new DSM_Odyss.Web.ViewModels.ConsultaResultadoViewModel<int, DSM_Odyss.Web.ViewModels.EstadisticasViewModel>
         {

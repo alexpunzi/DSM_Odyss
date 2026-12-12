@@ -70,7 +70,9 @@ public partial class ResenaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
-    /*PROTECTED REGION ID(ResenaController_Details_GET_body) START*/
+    /*PROTECTED REGION ID(ResenaController_Details_GET_body) ENABLED START*/
+        // Seguridad: solo reseñas propias o de viajes que se pueden ver.
+        if (!await this.PuedoVerResenaAsync(id)) return Forbid();
 
         var entity = await _resenaService.LeerResenaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -95,7 +97,11 @@ public partial class ResenaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.ResenaViewModel model, int p_viaje_oid, int p_cliente_oid)
     {
-    /*PROTECTED REGION ID(ResenaController_Create_POST_body) START*/
+    /*PROTECTED REGION ID(ResenaController_Create_POST_body) ENABLED START*/
+        // Seguridad: se reseña como uno mismo, un viaje visible y que no es propio.
+        if (!this.EsElUsuarioConectado(p_cliente_oid) ||
+            !await this.PuedoVerViajeAsync(p_viaje_oid) ||
+            await this.EsMiViajeAsync(p_viaje_oid)) return Forbid();
 
 
 
@@ -121,7 +127,9 @@ public partial class ResenaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id)
     {
-    /*PROTECTED REGION ID(ResenaController_Edit_GET_body) START*/
+    /*PROTECTED REGION ID(ResenaController_Edit_GET_body) ENABLED START*/
+        // Seguridad: solo el autor de la reseña.
+        if (!await this.EsMiResenaAsync(id)) return Forbid();
 
         var entity = await _resenaService.LeerResenaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -135,7 +143,9 @@ public partial class ResenaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.ResenaViewModel model, int p_viaje_oid, int p_cliente_oid)
     {
-    /*PROTECTED REGION ID(ResenaController_Edit_POST_body) START*/
+    /*PROTECTED REGION ID(ResenaController_Edit_POST_body) ENABLED START*/
+        // Seguridad: solo el autor de la reseña.
+        if (!await this.EsMiResenaAsync(id)) return Forbid();
 
 
         if (!ModelState.IsValid) return View(model);
@@ -159,7 +169,9 @@ public partial class ResenaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Delete(int id)
     {
-    /*PROTECTED REGION ID(ResenaController_Delete_GET_body) START*/
+    /*PROTECTED REGION ID(ResenaController_Delete_GET_body) ENABLED START*/
+        // Seguridad: solo el autor de la reseña.
+        if (!await this.EsMiResenaAsync(id)) return Forbid();
 
         var entity = await _resenaService.LeerResenaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -174,7 +186,9 @@ public partial class ResenaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-    /*PROTECTED REGION ID(ResenaController_DeleteConfirmed_POST_body) START*/
+    /*PROTECTED REGION ID(ResenaController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: solo el autor de la reseña.
+        if (!await this.EsMiResenaAsync(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.ResenaViewModel());
         await _resenaService.BorrarResenaAsync(id);
@@ -190,8 +204,10 @@ public partial class ResenaController : Controller
     /*PROTECTED REGION ID(ResenaController_ConPuntuacionMinima_GET_body) ENABLED START*/
 
         var puntuacion = p_puntuacion > 0 ? p_puntuacion : 1;
+        // Seguridad: solo reseñas propias o de viajes visibles (públicos, propios o compartidos).
+        var visibles = await this.ResenasVisiblesAsync();
         var result = await _resenaService.ConPuntuacionMinimaAsync(puntuacion);
-        var items = result.Select(ResenaAssembler.ToViewModel).ToList();
+        var items = result.Where(e => visibles.Contains(e.Id)).Select(ResenaAssembler.ToViewModel).ToList();
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(new DSM_Odyss.Web.ViewModels.ConsultaResultadoViewModel<int, DSM_Odyss.Web.ViewModels.ResenaViewModel>
         {

@@ -8,21 +8,21 @@
     var consultas = new (string Titulo, string Descripcion, string Controlador, string Accion, string Icono, Dictionary<string, string> Parametros)[]
     {
         ("Viajes públicos", "Todos los viajes publicados por los usuarios.", "Viaje", "ViajesPublicos", "bi-globe-americas", P()),
-        ("Viajes por estado", "Planificados, en curso o finalizados.", "Viaje", "ViajesPorEstado", "bi-airplane", P(("p_estado", "planificado"))),
+        ("Viajes por estado", "Tus viajes y los públicos: planificados, en curso o finalizados.", "Viaje", "ViajesPorEstado", "bi-airplane", P(("p_estado", "planificado"))),
         ("Destinos por país", "Destinos registrados de un país.", "Destino", "PorPais", "bi-geo-alt", P(("p_pais", "España"))),
-        ("Paradas de un viaje", "Destinos de un viaje en orden.", "ParadaDestino", "PorViaje", "bi-signpost-split", P()),
-        ("Actividades pendientes", "Actividades que aún no se han completado.", "ParadaActividad", "Pendientes", "bi-calendar-check", P()),
+        ("Paradas de un viaje", "Destinos en orden de un viaje que puedas ver.", "ParadaDestino", "PorViaje", "bi-signpost-split", P()),
+        ("Actividades pendientes", "Actividades de tus viajes que aún no has completado.", "ParadaActividad", "Pendientes", "bi-calendar-check", P()),
         ("Ubicaciones por nombre", "Busca ubicaciones y ábrelas en el mapa.", "Ubicacion", "ConNombre", "bi-pin-map", P()),
-        ("Reseñas con puntuación mínima", "Reseñas con al menos N estrellas.", "Resena", "ConPuntuacionMinima", "bi-star", P(("p_puntuacion", "4"))),
+        ("Reseñas con puntuación mínima", "Reseñas de viajes que puedes ver con al menos N estrellas.", "Resena", "ConPuntuacionMinima", "bi-star", P(("p_puntuacion", "4"))),
         ("Clientes con viajes públicos", "Usuarios que han publicado algún viaje.", "Cliente", "ConViajesPublicos", "bi-people", P()),
-        ("Clientes con recordatorios activos", "Usuarios con recordatorios pendientes.", "Cliente", "ConRecordatoriosActivos", "bi-person-check", P()),
-        ("Recordatorios pendientes", "Recordatorios que todavía no se han enviado.", "Recordatorio", "Pendientes", "bi-bell", P()),
-        ("Checklists con tareas", "Listas que tienen alguna tarea.", "Checklist", "ConTareas", "bi-card-checklist", P()),
-        ("Tareas por estado", "Tareas hechas o por hacer.", "Tarea", "PorEstado", "bi-check2-square", P(("p_completada", "false"))),
+        ("Clientes con recordatorios activos", "Comprueba si tienes recordatorios pendientes.", "Cliente", "ConRecordatoriosActivos", "bi-person-check", P()),
+        ("Recordatorios pendientes", "Tus recordatorios que todavía no se han enviado.", "Recordatorio", "Pendientes", "bi-bell", P()),
+        ("Checklists con tareas", "Tus listas que tienen alguna tarea.", "Checklist", "ConTareas", "bi-card-checklist", P()),
+        ("Tareas por estado", "Tus tareas hechas o por hacer.", "Tarea", "PorEstado", "bi-check2-square", P(("p_completada", "false"))),
         ("Carpetas con archivos", "Carpetas de viaje que tienen fotos o vídeos.", "Carpeta", "ConMultimedia", "bi-folder2-open", P()),
-        ("Multimedia por tipo", "Fotos o vídeos subidos.", "Multimedia", "DelTipo", "bi-images", P(("p_tipo", "foto"))),
-        ("Collages de un año", "Collages generados en un año.", "Collage", "DelAnyo", "bi-grid-1x2", P(("p_anyo", anyoActual.ToString()))),
-        ("Estadísticas de un año", "Estadísticas calculadas para un año.", "Estadisticas", "DelAnyo", "bi-bar-chart-line", P(("p_anyo", anyoActual.ToString()))),
+        ("Multimedia por tipo", "Fotos o vídeos de tus carpetas y de las compartidas contigo.", "Multimedia", "DelTipo", "bi-images", P(("p_tipo", "foto"))),
+        ("Collages de un año", "Collages de tus viajes generados en un año.", "Collage", "DelAnyo", "bi-grid-1x2", P(("p_anyo", anyoActual.ToString()))),
+        ("Estadísticas de un año", "Tus estadísticas calculadas para un año.", "Estadisticas", "DelAnyo", "bi-bar-chart-line", P(("p_anyo", anyoActual.ToString()))),
         ("Países visitados", "Países que se colorean en tu mapa.", "Estadisticas", "PaisesColoreados", "bi-map", P())
     };
 }

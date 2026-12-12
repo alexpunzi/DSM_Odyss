@@ -257,8 +257,10 @@ public partial class RecordatorioController : Controller
     {
     /*PROTECTED REGION ID(RecordatorioController_Pendientes_GET_body) ENABLED START*/
 
+        // Seguridad: solo mis recordatorios pendientes.
+        var mios = await this.MisIdsAsync(yo => yo.Recordatorios.Select(r => r.Id));
         var result = await _recordatorioService.PendientesAsync();
-        var items = result.Select(RecordatorioAssembler.ToViewModel).ToList();
+        var items = result.Where(e => mios.Contains(e.Id)).Select(RecordatorioAssembler.ToViewModel).ToList();
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(items);
     /*PROTECTED REGION END*/
@@ -270,7 +272,9 @@ public partial class RecordatorioController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> AsignarTarea(int p_oid, int p_tarea_oid)
     {
-    /*PROTECTED REGION ID(RecordatorioController_AsignarTarea_POST_body) START*/
+    /*PROTECTED REGION ID(RecordatorioController_AsignarTarea_POST_body) ENABLED START*/
+        // Seguridad: el recordatorio y la tarea tienen que ser del usuario.
+        if (!await EsMiRecordatorioAsync(p_oid) || !await this.EsMiTareaAsync(p_tarea_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _recordatorioService.AsignarTareaAsync(p_oid, p_tarea_oid);
@@ -284,7 +288,9 @@ public partial class RecordatorioController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DesasignarTarea(int p_oid, int p_tarea_oid)
     {
-    /*PROTECTED REGION ID(RecordatorioController_DesasignarTarea_POST_body) START*/
+    /*PROTECTED REGION ID(RecordatorioController_DesasignarTarea_POST_body) ENABLED START*/
+        // Seguridad: el recordatorio y la tarea tienen que ser del usuario.
+        if (!await EsMiRecordatorioAsync(p_oid) || !await this.EsMiTareaAsync(p_tarea_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _recordatorioService.DesasignarTareaAsync(p_oid, p_tarea_oid);
@@ -300,11 +306,14 @@ public partial class RecordatorioController : Controller
     }
     /*PROTECTED REGION END*/
 
-    /*PROTECTED REGION ID(RecordatorioController_method_LoadFormOptionsAsync_DSMOdyssWebViewModelsRecordatorioViewModel_DSMOdyssApplicationAbstractionsIUnitOfWork) START*/
+    /*PROTECTED REGION ID(RecordatorioController_method_LoadFormOptionsAsync_DSMOdyssWebViewModelsRecordatorioViewModel_DSMOdyssApplicationAbstractionsIUnitOfWork) ENABLED START*/
     private async Task LoadFormOptionsAsync(DSM_Odyss.Web.ViewModels.RecordatorioViewModel model, DSM_Odyss.Application.Abstractions.IUnitOfWork unitOfWork)
     {
 
-        var options0 = (await unitOfWork.TareaRepository.ReadAllAsync()).Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = Convert.ToString(item.Id, System.Globalization.CultureInfo.InvariantCulture), Text = Convert.ToString(item.Descripcion, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty }).ToList();
+        // Seguridad: solo se pueden vincular tareas de mis checklists.
+        var yo = this.UsuarioConectadoId() is int miId ? await unitOfWork.ClienteRepository.ReadAsync(miId) : null;
+        var misTareas = yo?.Checklists.SelectMany(c => c.Tareas).Select(t => t.Id).ToHashSet() ?? new HashSet<int>();
+        var options0 = (await unitOfWork.TareaRepository.ReadAllAsync()).Where(item => misTareas.Contains(item.Id)).Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = Convert.ToString(item.Id, System.Globalization.CultureInfo.InvariantCulture), Text = Convert.ToString(item.Descripcion, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty }).ToList();
         model.TareaOptions = options0.Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
         {
             Value = item.Value,

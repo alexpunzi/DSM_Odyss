@@ -51,6 +51,8 @@ public partial class EstadisticasController
     public async Task<IActionResult> GenerarPassportRecap(int p_oid, int p_anyo)
     {
     /*PROTECTED REGION ID(EstadisticasController_GenerarPassportRecap_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.SonMisEstadisticasAsync(p_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var result = await _estadisticasService.GenerarPassportRecapAsync(p_oid, p_anyo);
@@ -65,6 +67,8 @@ public partial class EstadisticasController
     public async Task<IActionResult> ObtenerPaisesColoreados(int p_oid)
     {
     /*PROTECTED REGION ID(EstadisticasController_ObtenerPaisesColoreados_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.SonMisEstadisticasAsync(p_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var result = await _estadisticasService.ObtenerPaisesColoreadosAsync(p_oid);

@@ -33,10 +33,12 @@ public partial class TareaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Index()
     {
-    /*PROTECTED REGION ID(TareaController_Index_GET_body) START*/
+    /*PROTECTED REGION ID(TareaController_Index_GET_body) ENABLED START*/
 
+        // Seguridad: solo las tareas de mis checklists.
+        var mias = await this.MisIdsAsync(yo => yo.Checklists.SelectMany(c => c.Tareas).Select(t => t.Id));
         var entities = await _tareaService.LeerTodasTareasAsync();
-        return View(entities.Select(TareaAssembler.ToViewModel).ToList());
+        return View(entities.Where(e => mias.Contains(e.Id)).Select(TareaAssembler.ToViewModel).ToList());
     /*PROTECTED REGION END*/
     }
 
@@ -45,7 +47,9 @@ public partial class TareaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
-    /*PROTECTED REGION ID(TareaController_Details_GET_body) START*/
+    /*PROTECTED REGION ID(TareaController_Details_GET_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiTareaAsync(id)) return Forbid();
 
         var entity = await _tareaService.LeerTareaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -70,7 +74,9 @@ public partial class TareaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.TareaViewModel model, int p_checklist_oid)
     {
-    /*PROTECTED REGION ID(TareaController_Create_POST_body) START*/
+    /*PROTECTED REGION ID(TareaController_Create_POST_body) ENABLED START*/
+        // Seguridad: solo se añaden tareas a mis checklists.
+        if (!await this.EsMiListaAsync(p_checklist_oid)) return Forbid();
 
 
 
@@ -96,7 +102,9 @@ public partial class TareaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id)
     {
-    /*PROTECTED REGION ID(TareaController_Edit_GET_body) START*/
+    /*PROTECTED REGION ID(TareaController_Edit_GET_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiTareaAsync(id)) return Forbid();
 
         var entity = await _tareaService.LeerTareaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -110,7 +118,9 @@ public partial class TareaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.TareaViewModel model, int p_checklist_oid)
     {
-    /*PROTECTED REGION ID(TareaController_Edit_POST_body) START*/
+    /*PROTECTED REGION ID(TareaController_Edit_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiTareaAsync(id)) return Forbid();
 
 
         if (!ModelState.IsValid) return View(model);
@@ -134,7 +144,9 @@ public partial class TareaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Delete(int id)
     {
-    /*PROTECTED REGION ID(TareaController_Delete_GET_body) START*/
+    /*PROTECTED REGION ID(TareaController_Delete_GET_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiTareaAsync(id)) return Forbid();
 
         var entity = await _tareaService.LeerTareaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -149,7 +161,9 @@ public partial class TareaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-    /*PROTECTED REGION ID(TareaController_DeleteConfirmed_POST_body) START*/
+    /*PROTECTED REGION ID(TareaController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiTareaAsync(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.TareaViewModel());
         await _tareaService.BorrarTareaAsync(id);
@@ -164,8 +178,10 @@ public partial class TareaController : Controller
     {
     /*PROTECTED REGION ID(TareaController_PorEstado_GET_body) ENABLED START*/
 
+        // Seguridad: solo las tareas de mis checklists.
+        var mias = await this.MisIdsAsync(yo => yo.Checklists.SelectMany(c => c.Tareas).Select(t => t.Id));
         var result = await _tareaService.PorEstadoAsync(p_completada);
-        var items = result.Select(TareaAssembler.ToViewModel).ToList();
+        var items = result.Where(e => mias.Contains(e.Id)).Select(TareaAssembler.ToViewModel).ToList();
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(new DSM_Odyss.Web.ViewModels.ConsultaResultadoViewModel<bool, DSM_Odyss.Web.ViewModels.TareaViewModel>
         {

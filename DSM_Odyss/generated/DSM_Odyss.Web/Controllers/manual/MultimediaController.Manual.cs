@@ -26,6 +26,8 @@ public partial class MultimediaController
     public async Task<IActionResult> SubirContenidoMultimedia(int p_carpeta_oid, TipoMultimedia p_tipo, string p_nombre)
     {
     /*PROTECTED REGION ID(MultimediaController_SubirContenidoMultimedia_POST_body) ENABLED START*/
+        // Seguridad: solo en carpetas propias o compartidas con permiso de edición.
+        if (!await this.PuedoEditarCarpetaAsync(p_carpeta_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var result = await _multimediaService.SubirContenidoMultimediaAsync(p_carpeta_oid, p_tipo, p_nombre);
@@ -40,6 +42,8 @@ public partial class MultimediaController
     public async Task<IActionResult> MoverDeCarpeta(int p_oid, int p_nuevaCarpeta_oid, int? carpetaOrigenId = null)
     {
     /*PROTECTED REGION ID(MultimediaController_MoverDeCarpeta_POST_body) ENABLED START*/
+        // Seguridad: el archivo y la carpeta de destino tienen que poder editarse.
+        if (!await this.PuedoEditarMultimediaAsync(p_oid) || !await this.PuedoEditarCarpetaAsync(p_nuevaCarpeta_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _multimediaService.MoverDeCarpetaAsync(p_oid, p_nuevaCarpeta_oid);

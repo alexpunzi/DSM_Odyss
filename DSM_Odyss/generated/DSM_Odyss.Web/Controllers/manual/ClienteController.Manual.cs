@@ -27,6 +27,8 @@ public partial class ClienteController
     public async Task<IActionResult> AgregarContacto(int p_oid, int p_contacto_oid, string p_alias)
     {
     /*PROTECTED REGION ID(ClienteController_AgregarContacto_POST_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(p_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _clienteService.AgregarContactoAsync(p_oid, p_contacto_oid, p_alias);

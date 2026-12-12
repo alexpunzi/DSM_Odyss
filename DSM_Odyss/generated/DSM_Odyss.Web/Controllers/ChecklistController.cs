@@ -249,8 +249,10 @@ public partial class ChecklistController : Controller
     public async Task<IActionResult> ConTareas()
     {
     /*PROTECTED REGION ID(ChecklistController_ConTareas_GET_body) ENABLED START*/
+        // Seguridad: solo mis checklists.
+        var mias = await this.MisIdsAsync(yo => yo.Checklists.Select(c => c.Id));
         var result = await _checklistService.ConTareasAsync();
-        var items = result.Select(ChecklistAssembler.ToViewModel).ToList();
+        var items = result.Where(e => mias.Contains(e.Id)).Select(ChecklistAssembler.ToViewModel).ToList();
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(items);
     /*PROTECTED REGION END*/
@@ -263,6 +265,10 @@ public partial class ChecklistController : Controller
     public async Task<IActionResult> AgregarTarea(int p_oid, IReadOnlyList<int> p_tareas_oid)
     {
     /*PROTECTED REGION ID(ChecklistController_AgregarTarea_POST_body) ENABLED START*/
+        // Seguridad: el checklist y las tareas tienen que ser del usuario.
+        if (!await EsMiChecklistAsync(p_oid)) return Forbid();
+        foreach (var tareaId in p_tareas_oid)
+            if (!await this.EsMiTareaAsync(tareaId)) return Forbid();
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _checklistService.AgregarTareaAsync(p_oid, p_tareas_oid);
         return NoContent();

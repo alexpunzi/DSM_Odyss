@@ -34,10 +34,12 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Index()
     {
-    /*PROTECTED REGION ID(ParadaDestinoController_Index_GET_body) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_Index_GET_body) ENABLED START*/
 
+        // Seguridad: solo las paradas de mis viajes.
+        var mias = await this.MisIdsAsync(yo => yo.Viajes.SelectMany(v => v.ParadasDestino).Select(p => p.Id));
         var entities = await _paradaDestinoService.LeerTodasParadasDestinoAsync();
-        return View(entities.Select(ParadaDestinoAssembler.ToViewModel).ToList());
+        return View(entities.Where(e => mias.Contains(e.Id)).Select(ParadaDestinoAssembler.ToViewModel).ToList());
     /*PROTECTED REGION END*/
     }
 
@@ -46,7 +48,9 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
-    /*PROTECTED REGION ID(ParadaDestinoController_Details_GET_body) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_Details_GET_body) ENABLED START*/
+        // Seguridad: solo paradas de viajes que se pueden ver.
+        if (!await this.PuedoVerParadaDestinoAsync(id)) return Forbid();
 
         var entity = await _paradaDestinoService.LeerParadaDestinoOIDAsync(id);
         if (entity is null) return NotFound();
@@ -127,7 +131,9 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id)
     {
-    /*PROTECTED REGION ID(ParadaDestinoController_Edit_GET_body) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_Edit_GET_body) ENABLED START*/
+        // Seguridad: solo el autor del viaje puede hacerlo.
+        if (!await this.EsMiParadaDestinoAsync(id)) return Forbid();
 
         var entity = await _paradaDestinoService.LeerParadaDestinoOIDAsync(id);
         if (entity is null) return NotFound();
@@ -143,7 +149,9 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.ParadaDestinoViewModel model)
     {
-    /*PROTECTED REGION ID(ParadaDestinoController_Edit_POST_body) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_Edit_POST_body) ENABLED START*/
+        // Seguridad: solo el autor del viaje puede hacerlo.
+        if (!await this.EsMiParadaDestinoAsync(id)) return Forbid();
 
 
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
@@ -197,7 +205,9 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Delete(int id)
     {
-    /*PROTECTED REGION ID(ParadaDestinoController_Delete_GET_body) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_Delete_GET_body) ENABLED START*/
+        // Seguridad: solo el autor del viaje puede hacerlo.
+        if (!await this.EsMiParadaDestinoAsync(id)) return Forbid();
 
         var entity = await _paradaDestinoService.LeerParadaDestinoOIDAsync(id);
         if (entity is null) return NotFound();
@@ -212,7 +222,9 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-    /*PROTECTED REGION ID(ParadaDestinoController_DeleteConfirmed_POST_body) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: solo el autor del viaje puede hacerlo.
+        if (!await this.EsMiParadaDestinoAsync(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.ParadaDestinoViewModel());
         await _paradaDestinoService.BorrarParadaDestinoAsync(id);
@@ -226,6 +238,8 @@ public partial class ParadaDestinoController : Controller
     public async Task<IActionResult> PorViaje(int p_viaje_oid)
     {
     /*PROTECTED REGION ID(ParadaDestinoController_PorViaje_GET_body) ENABLED START*/
+        // Seguridad: un viaje privado ajeno no se puede consultar.
+        if (p_viaje_oid > 0 && !await this.PuedoVerViajeAsync(p_viaje_oid)) return Forbid();
 
         var result = p_viaje_oid > 0
             ? await _paradaDestinoService.PorViajeAsync(p_viaje_oid)
@@ -246,7 +260,11 @@ public partial class ParadaDestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> AsignarActividades(int p_oid, IReadOnlyList<int> p_actividades_oid)
     {
-    /*PROTECTED REGION ID(ParadaDestinoController_AsignarActividades_POST_body) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_AsignarActividades_POST_body) ENABLED START*/
+        // Seguridad: solo el autor del viaje puede hacerlo.
+        if (!await this.EsMiParadaDestinoAsync(p_oid)) return Forbid();
+        foreach (var actividadId in p_actividades_oid)
+            if (!await this.EsMiActividadAsync(actividadId)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _paradaDestinoService.AsignarActividadesAsync(p_oid, p_actividades_oid);
@@ -262,11 +280,14 @@ public partial class ParadaDestinoController : Controller
     }
     /*PROTECTED REGION END*/
 
-    /*PROTECTED REGION ID(ParadaDestinoController_method_LoadFormOptionsAsync_DSMOdyssWebViewModelsParadaDestinoViewModel_DSMOdyssApplicationAbstractionsIUnitOfWork) START*/
+    /*PROTECTED REGION ID(ParadaDestinoController_method_LoadFormOptionsAsync_DSMOdyssWebViewModelsParadaDestinoViewModel_DSMOdyssApplicationAbstractionsIUnitOfWork) ENABLED START*/
     private async Task LoadFormOptionsAsync(DSM_Odyss.Web.ViewModels.ParadaDestinoViewModel model, DSM_Odyss.Application.Abstractions.IUnitOfWork unitOfWork)
     {
 
-        var options0 = (await unitOfWork.ViajeRepository.ReadAllAsync()).Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = Convert.ToString(item.Id, System.Globalization.CultureInfo.InvariantCulture), Text = Convert.ToString(item.Titulo, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty }).ToList();
+        // Seguridad: solo se ofrecen los viajes (y paradas) del usuario conectado.
+        var yo = this.UsuarioConectadoId() is int miId ? await unitOfWork.ClienteRepository.ReadAsync(miId) : null;
+        var misViajes = yo?.Viajes.Select(v => v.Id).ToHashSet() ?? new HashSet<int>();
+        var options0 = (await unitOfWork.ViajeRepository.ReadAllAsync()).Where(item => misViajes.Contains(item.Id)).Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = Convert.ToString(item.Id, System.Globalization.CultureInfo.InvariantCulture), Text = Convert.ToString(item.Titulo, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty }).ToList();
         var options1 = (await unitOfWork.DestinoRepository.ReadAllAsync()).Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = Convert.ToString(item.Id, System.Globalization.CultureInfo.InvariantCulture), Text = Convert.ToString(item.Pais, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty }).ToList();
         model.ViajeOptions = options0.Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
         {

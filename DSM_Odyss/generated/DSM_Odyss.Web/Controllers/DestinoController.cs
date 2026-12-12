@@ -112,7 +112,9 @@ public partial class DestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id)
     {
-    /*PROTECTED REGION ID(DestinoController_Edit_GET_body) START*/
+    /*PROTECTED REGION ID(DestinoController_Edit_GET_body) ENABLED START*/
+        // Seguridad: es un catálogo compartido; no se puede cambiar si lo usa un viaje de otro usuario.
+        if (!await this.PuedoModificarDestinoAsync(id)) return Forbid();
 
         var entity = await _destinoService.LeerDestinoOIDAsync(id);
         if (entity is null) return NotFound();
@@ -126,7 +128,9 @@ public partial class DestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.DestinoViewModel model)
     {
-    /*PROTECTED REGION ID(DestinoController_Edit_POST_body) START*/
+    /*PROTECTED REGION ID(DestinoController_Edit_POST_body) ENABLED START*/
+        // Seguridad: es un catálogo compartido; no se puede cambiar si lo usa un viaje de otro usuario.
+        if (!await this.PuedoModificarDestinoAsync(id)) return Forbid();
 
         ModelState.Remove(nameof(model.Ciudad)); // Campo fuera del contrato Edit de Application.
         if (!ModelState.IsValid) return View(model);
@@ -150,7 +154,9 @@ public partial class DestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Delete(int id)
     {
-    /*PROTECTED REGION ID(DestinoController_Delete_GET_body) START*/
+    /*PROTECTED REGION ID(DestinoController_Delete_GET_body) ENABLED START*/
+        // Seguridad: es un catálogo compartido; no se puede cambiar si lo usa un viaje de otro usuario.
+        if (!await this.PuedoModificarDestinoAsync(id)) return Forbid();
 
         var entity = await _destinoService.LeerDestinoOIDAsync(id);
         if (entity is null) return NotFound();
@@ -165,7 +171,9 @@ public partial class DestinoController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-    /*PROTECTED REGION ID(DestinoController_DeleteConfirmed_POST_body) START*/
+    /*PROTECTED REGION ID(DestinoController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: es un catálogo compartido; no se puede cambiar si lo usa un viaje de otro usuario.
+        if (!await this.PuedoModificarDestinoAsync(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.DestinoViewModel());
         await _destinoService.BorrarDestinoAsync(id);

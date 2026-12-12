@@ -402,6 +402,8 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> Delete(int id)
     {
     /*PROTECTED REGION ID(ViajeController_Delete_GET_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiViajeAsync(id)) return Forbid();
         var entity = await _viajeService.LeerViajeOIDAsync(id);
         if (entity is null) return NotFound();
         return View(ViajeAssembler.ToViewModel(entity));
@@ -416,6 +418,8 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
     /*PROTECTED REGION ID(ViajeController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiViajeAsync(id)) return Forbid();
         if (!ModelState.IsValid) return View("Delete", new ViajeViewModel());
         await _viajeService.BorrarViajeAsync(id);
         return RedirectToAction(nameof(Index));
@@ -441,8 +445,13 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> ViajesPorEstado(EstadoViaje p_estado)
     {
     /*PROTECTED REGION ID(ViajeController_ViajesPorEstado_GET_body) ENABLED START*/
+        // Seguridad: solo viajes públicos, propios o compartidos conmigo.
+        var misViajes = await this.MisIdsAsync(yo => yo.Viajes.Select(v => v.Id));
         var result = await _viajeService.ViajesPorEstadoAsync(p_estado);
-        var items = result.Select(ViajeAssembler.ToViewModel).ToList();
+        var items = result
+            .Where(v => v.EsPublico || misViajes.Contains(v.Id) || v.CompartidoCon.Any(c => this.EsElUsuarioConectado(c.Id)))
+            .Select(ViajeAssembler.ToViewModel)
+            .ToList();
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(new DSM_Odyss.Web.ViewModels.ConsultaResultadoViewModel<EstadoViaje, ViajeViewModel>
         {
@@ -459,6 +468,10 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> AgregarParada(int p_oid, IReadOnlyList<int> p_paradas_oid)
     {
     /*PROTECTED REGION ID(ViajeController_AgregarParada_POST_body) ENABLED START*/
+        // Seguridad: el viaje y las actividades tienen que ser del usuario.
+        if (!await this.EsMiViajeAsync(p_oid)) return Forbid();
+        foreach (var actividadId in p_paradas_oid)
+            if (!await this.EsMiActividadAsync(actividadId)) return Forbid();
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _viajeService.AgregarParadaAsync(p_oid, p_paradas_oid);
         return NoContent();
@@ -472,6 +485,10 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> AgregarParadaDestino(int p_oid, IReadOnlyList<int> p_paradasDestino_oid)
     {
     /*PROTECTED REGION ID(ViajeController_AgregarParadaDestino_POST_body) ENABLED START*/
+        // Seguridad: el viaje y las paradas tienen que ser del usuario.
+        if (!await this.EsMiViajeAsync(p_oid)) return Forbid();
+        foreach (var paradaId in p_paradasDestino_oid)
+            if (!await this.EsMiParadaDestinoAsync(paradaId)) return Forbid();
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _viajeService.AgregarParadaDestinoAsync(p_oid, p_paradasDestino_oid);
         return NoContent();
@@ -485,6 +502,8 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> CompartirConCliente(int p_oid, IReadOnlyList<int> p_clientes_oid)
     {
     /*PROTECTED REGION ID(ViajeController_CompartirConCliente_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiViajeAsync(p_oid)) return Forbid();
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _viajeService.CompartirConClienteAsync(p_oid, p_clientes_oid);
         return NoContent();
@@ -498,6 +517,8 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> DejarDeCompartirConCliente(int p_oid, IReadOnlyList<int> p_clientes_oid)
     {
     /*PROTECTED REGION ID(ViajeController_DejarDeCompartirConCliente_POST_body) ENABLED START*/
+        // Seguridad: solo el propietario puede hacerlo.
+        if (!await this.EsMiViajeAsync(p_oid)) return Forbid();
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _viajeService.DejarDeCompartirConClienteAsync(p_oid, p_clientes_oid);
         return NoContent();
@@ -511,6 +532,10 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> AgregarResena(int p_oid, IReadOnlyList<int> p_resenas_oid)
     {
     /*PROTECTED REGION ID(ViajeController_AgregarResena_POST_body) ENABLED START*/
+        // Seguridad: solo se añaden reseñas propias a un viaje que se puede ver.
+        if (!await this.PuedoVerViajeAsync(p_oid)) return Forbid();
+        foreach (var resenaId in p_resenas_oid)
+            if (!await this.EsMiResenaAsync(resenaId)) return Forbid();
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _viajeService.AgregarResenaAsync(p_oid, p_resenas_oid);
         return NoContent();
@@ -524,6 +549,8 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> AsignarCarpeta(int p_oid, int p_carpeta_oid)
     {
     /*PROTECTED REGION ID(ViajeController_AsignarCarpeta_POST_body) ENABLED START*/
+        // Seguridad: el viaje y la carpeta tienen que ser del usuario.
+        if (!await this.EsMiViajeAsync(p_oid) || !await this.EsMiCarpetaAsync(p_carpeta_oid)) return Forbid();
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _viajeService.AsignarCarpetaAsync(p_oid, p_carpeta_oid);
         return NoContent();
@@ -537,6 +564,8 @@ public partial class ViajeController : Controller
     public async Task<IActionResult> AsignarCollage(int p_oid, int p_collage_oid)
     {
     /*PROTECTED REGION ID(ViajeController_AsignarCollage_POST_body) ENABLED START*/
+        // Seguridad: el viaje y el collage tienen que ser del usuario.
+        if (!await this.EsMiViajeAsync(p_oid) || !await this.EsMiCollageAsync(p_collage_oid)) return Forbid();
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _viajeService.AsignarCollageAsync(p_oid, p_collage_oid);
         return NoContent();

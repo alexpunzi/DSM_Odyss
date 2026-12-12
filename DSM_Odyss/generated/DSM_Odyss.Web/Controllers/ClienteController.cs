@@ -113,6 +113,9 @@ public partial class ClienteController : Controller
                 .ToList()
         };
 
+        // Seguridad: la galería de recuerdos es privada; en el perfil de otro usuario no se muestran sus carpetas.
+        if (!model.EsPropio) model.Carpetas.Clear();
+
         return View(model);
     /*PROTECTED REGION END*/
     }
@@ -222,7 +225,9 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id)
     {
-    /*PROTECTED REGION ID(ClienteController_Edit_GET_body) START*/
+    /*PROTECTED REGION ID(ClienteController_Edit_GET_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(id)) return Forbid();
 
         var entity = await _clienteService.LeerClienteOIDAsync(id);
         if (entity is null) return NotFound();
@@ -237,6 +242,8 @@ public partial class ClienteController : Controller
     public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.ClienteViewModel model)
     {
     /*PROTECTED REGION ID(ClienteController_Edit_POST_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(id)) return Forbid();
 
 
         if (!ModelState.IsValid) return View(model);
@@ -261,7 +268,9 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Delete(int id)
     {
-    /*PROTECTED REGION ID(ClienteController_Delete_GET_body) START*/
+    /*PROTECTED REGION ID(ClienteController_Delete_GET_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(id)) return Forbid();
 
         var entity = await _clienteService.LeerClienteOIDAsync(id);
         if (entity is null) return NotFound();
@@ -276,11 +285,18 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-    /*PROTECTED REGION ID(ClienteController_DeleteConfirmed_POST_body) START*/
+    /*PROTECTED REGION ID(ClienteController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.ClienteViewModel());
         await _clienteService.BorrarClienteAsync(id);
-        return RedirectToAction(nameof(Index));
+
+        // La cuenta ya no existe: se cierra la sesión.
+        await Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions.SignOutAsync(
+            HttpContext, Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
+        HttpContext.Session.ClearClasses();
+        return RedirectToAction("Index", "Home");
     /*PROTECTED REGION END*/
     }
 
@@ -291,8 +307,9 @@ public partial class ClienteController : Controller
     {
     /*PROTECTED REGION ID(ClienteController_ConRecordatoriosActivos_GET_body) ENABLED START*/
 
+        // Seguridad: los recordatorios son privados, así que solo aparece el usuario conectado.
         var result = await _clienteService.ConRecordatoriosActivosAsync();
-        var items = result.Select(ClienteAssembler.ToViewModel).ToList();
+        var items = result.Where(c => this.EsElUsuarioConectado(c.Id)).Select(ClienteAssembler.ToViewModel).ToList();
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(items);
     /*PROTECTED REGION END*/
@@ -307,6 +324,12 @@ public partial class ClienteController : Controller
 
         var result = await _clienteService.ConViajesPublicosAsync();
         var items = result.Select(ClienteAssembler.ToViewModel).ToList();
+        // Seguridad: del resto de usuarios solo se muestran los datos públicos (no el email ni la fecha de nacimiento).
+        foreach (var item in items.Where(i => !this.EsElUsuarioConectado(i.Id)))
+        {
+            item.Email = string.Empty;
+            item.FechaNacimiento = default;
+        }
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(items);
     /*PROTECTED REGION END*/
@@ -318,7 +341,9 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> AgregarContactoRelacion(int p_oid, IReadOnlyList<int> p_contactos_oid)
     {
-    /*PROTECTED REGION ID(ClienteController_AgregarContactoRelacion_POST_body) START*/
+    /*PROTECTED REGION ID(ClienteController_AgregarContactoRelacion_POST_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(p_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _clienteService.AgregarContactoRelacionAsync(p_oid, p_contactos_oid);
@@ -332,7 +357,9 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> QuitarContactoRelacion(int p_oid, IReadOnlyList<int> p_contactos_oid)
     {
-    /*PROTECTED REGION ID(ClienteController_QuitarContactoRelacion_POST_body) START*/
+    /*PROTECTED REGION ID(ClienteController_QuitarContactoRelacion_POST_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(p_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _clienteService.QuitarContactoRelacionAsync(p_oid, p_contactos_oid);
@@ -346,7 +373,11 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> AgregarEstadisticasRelacion(int p_oid, IReadOnlyList<int> p_estadisticas_oid)
     {
-    /*PROTECTED REGION ID(ClienteController_AgregarEstadisticasRelacion_POST_body) START*/
+    /*PROTECTED REGION ID(ClienteController_AgregarEstadisticasRelacion_POST_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(p_oid)) return Forbid();
+        foreach (var estadisticasId in p_estadisticas_oid)
+            if (!await this.SonMisEstadisticasAsync(estadisticasId)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _clienteService.AgregarEstadisticasRelacionAsync(p_oid, p_estadisticas_oid);
@@ -360,7 +391,11 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> AgregarViajeRelacion(int p_oid, IReadOnlyList<int> p_viajes_oid)
     {
-    /*PROTECTED REGION ID(ClienteController_AgregarViajeRelacion_POST_body) START*/
+    /*PROTECTED REGION ID(ClienteController_AgregarViajeRelacion_POST_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(p_oid)) return Forbid();
+        foreach (var viajeId in p_viajes_oid)
+            if (!await this.EsMiViajeAsync(viajeId)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _clienteService.AgregarViajeRelacionAsync(p_oid, p_viajes_oid);
@@ -374,7 +409,11 @@ public partial class ClienteController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> AgregarResenaRelacion(int p_oid, IReadOnlyList<int> p_resenas_oid)
     {
-    /*PROTECTED REGION ID(ClienteController_AgregarResenaRelacion_POST_body) START*/
+    /*PROTECTED REGION ID(ClienteController_AgregarResenaRelacion_POST_body) ENABLED START*/
+        // Seguridad: cada usuario solo puede modificar su propia cuenta.
+        if (!this.EsElUsuarioConectado(p_oid)) return Forbid();
+        foreach (var resenaId in p_resenas_oid)
+            if (!await this.EsMiResenaAsync(resenaId)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _clienteService.AgregarResenaRelacionAsync(p_oid, p_resenas_oid);

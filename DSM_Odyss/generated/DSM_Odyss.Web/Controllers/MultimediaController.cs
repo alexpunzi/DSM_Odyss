@@ -33,10 +33,13 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Index()
     {
-    /*PROTECTED REGION ID(MultimediaController_Index_GET_body) START*/
+    /*PROTECTED REGION ID(MultimediaController_Index_GET_body) ENABLED START*/
 
+        // Seguridad: solo los archivos de mis carpetas y de las compartidas conmigo.
+        var visibles = await this.MisIdsAsync(yo => yo.Viajes.Where(v => v.Carpetas is not null).Select(v => v.Carpetas!)
+            .Concat(yo.CarpetasCompartidas).SelectMany(c => c.Multimedia).Select(m => m.Id));
         var entities = await _multimediaService.LeerTodasMultimdiaAsync();
-        return View(entities.Select(MultimediaAssembler.ToViewModel).ToList());
+        return View(entities.Where(e => visibles.Contains(e.Id)).Select(MultimediaAssembler.ToViewModel).ToList());
     /*PROTECTED REGION END*/
     }
 
@@ -45,7 +48,9 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
-    /*PROTECTED REGION ID(MultimediaController_Details_GET_body) START*/
+    /*PROTECTED REGION ID(MultimediaController_Details_GET_body) ENABLED START*/
+        // Seguridad: solo si la carpeta es mía o está compartida conmigo.
+        if (!await this.PuedoVerMultimediaAsync(id)) return Forbid();
 
         var entity = await _multimediaService.LeerMultimediaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -70,7 +75,9 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.MultimediaViewModel model, int p_carpeta_oid)
     {
-    /*PROTECTED REGION ID(MultimediaController_Create_POST_body) START*/
+    /*PROTECTED REGION ID(MultimediaController_Create_POST_body) ENABLED START*/
+        // Seguridad: solo en carpetas propias o compartidas con permiso de edición.
+        if (!await this.PuedoEditarCarpetaAsync(p_carpeta_oid)) return Forbid();
 
 
 
@@ -96,7 +103,9 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id)
     {
-    /*PROTECTED REGION ID(MultimediaController_Edit_GET_body) START*/
+    /*PROTECTED REGION ID(MultimediaController_Edit_GET_body) ENABLED START*/
+        // Seguridad: solo en carpetas propias o compartidas con permiso de edición.
+        if (!await this.PuedoEditarMultimediaAsync(id)) return Forbid();
 
         var entity = await _multimediaService.LeerMultimediaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -110,7 +119,9 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.MultimediaViewModel model, int p_carpeta_oid)
     {
-    /*PROTECTED REGION ID(MultimediaController_Edit_POST_body) START*/
+    /*PROTECTED REGION ID(MultimediaController_Edit_POST_body) ENABLED START*/
+        // Seguridad: solo en carpetas propias o compartidas con permiso de edición.
+        if (!await this.PuedoEditarMultimediaAsync(id)) return Forbid();
 
 
         if (!ModelState.IsValid) return View(model);
@@ -134,7 +145,9 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Delete(int id)
     {
-    /*PROTECTED REGION ID(MultimediaController_Delete_GET_body) START*/
+    /*PROTECTED REGION ID(MultimediaController_Delete_GET_body) ENABLED START*/
+        // Seguridad: solo en carpetas propias o compartidas con permiso de edición.
+        if (!await this.PuedoEditarMultimediaAsync(id)) return Forbid();
 
         var entity = await _multimediaService.LeerMultimediaOIDAsync(id);
         if (entity is null) return NotFound();
@@ -149,7 +162,9 @@ public partial class MultimediaController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-    /*PROTECTED REGION ID(MultimediaController_DeleteConfirmed_POST_body) START*/
+    /*PROTECTED REGION ID(MultimediaController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: solo en carpetas propias o compartidas con permiso de edición.
+        if (!await this.PuedoEditarMultimediaAsync(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.MultimediaViewModel());
         await _multimediaService.BorrarMultimediaAsync(id);
@@ -164,8 +179,11 @@ public partial class MultimediaController : Controller
     {
     /*PROTECTED REGION ID(MultimediaController_DelTipo_GET_body) ENABLED START*/
 
+        // Seguridad: solo los archivos de mis carpetas y de las compartidas conmigo.
+        var visibles = await this.MisIdsAsync(yo => yo.Viajes.Where(v => v.Carpetas is not null).Select(v => v.Carpetas!)
+            .Concat(yo.CarpetasCompartidas).SelectMany(c => c.Multimedia).Select(m => m.Id));
         var result = await _multimediaService.DelTipoAsync(p_tipo);
-        var items = result.Select(MultimediaAssembler.ToViewModel).ToList();
+        var items = result.Where(e => visibles.Contains(e.Id)).Select(MultimediaAssembler.ToViewModel).ToList();
         if (DSM_Odyss.Web.Utils.ControllerJsonOrViewExtensions.WantsJson(this)) return Ok(items);
         return View(new DSM_Odyss.Web.ViewModels.ConsultaResultadoViewModel<DSM_Odyss.Domain.Enums.TipoMultimedia, DSM_Odyss.Web.ViewModels.MultimediaViewModel>
         {

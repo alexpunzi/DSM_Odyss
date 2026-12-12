@@ -96,7 +96,9 @@ public partial class UbicacionController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id)
     {
-    /*PROTECTED REGION ID(UbicacionController_Edit_GET_body) START*/
+    /*PROTECTED REGION ID(UbicacionController_Edit_GET_body) ENABLED START*/
+        // Seguridad: es un catálogo compartido; no se puede cambiar si lo usa un viaje de otro usuario.
+        if (!await this.PuedoModificarUbicacionAsync(id)) return Forbid();
 
         var entity = await _ubicacionService.LeerUbicacionOIDAsync(id);
         if (entity is null) return NotFound();
@@ -110,7 +112,9 @@ public partial class UbicacionController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id, DSM_Odyss.Web.ViewModels.UbicacionViewModel model)
     {
-    /*PROTECTED REGION ID(UbicacionController_Edit_POST_body) START*/
+    /*PROTECTED REGION ID(UbicacionController_Edit_POST_body) ENABLED START*/
+        // Seguridad: es un catálogo compartido; no se puede cambiar si lo usa un viaje de otro usuario.
+        if (!await this.PuedoModificarUbicacionAsync(id)) return Forbid();
 
 
         if (!ModelState.IsValid) return View(model);
@@ -134,7 +138,9 @@ public partial class UbicacionController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Delete(int id)
     {
-    /*PROTECTED REGION ID(UbicacionController_Delete_GET_body) START*/
+    /*PROTECTED REGION ID(UbicacionController_Delete_GET_body) ENABLED START*/
+        // Seguridad: es un catálogo compartido; no se puede cambiar si lo usa un viaje de otro usuario.
+        if (!await this.PuedoModificarUbicacionAsync(id)) return Forbid();
 
         var entity = await _ubicacionService.LeerUbicacionOIDAsync(id);
         if (entity is null) return NotFound();
@@ -149,7 +155,9 @@ public partial class UbicacionController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-    /*PROTECTED REGION ID(UbicacionController_DeleteConfirmed_POST_body) START*/
+    /*PROTECTED REGION ID(UbicacionController_DeleteConfirmed_POST_body) ENABLED START*/
+        // Seguridad: es un catálogo compartido; no se puede cambiar si lo usa un viaje de otro usuario.
+        if (!await this.PuedoModificarUbicacionAsync(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.UbicacionViewModel());
         await _ubicacionService.BorrarUbicacionAsync(id);

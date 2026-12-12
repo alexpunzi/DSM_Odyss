@@ -50,6 +50,8 @@ public partial class RecordatorioController
     public async Task<IActionResult> EnviarNotificacion(int p_oid)
     {
     /*PROTECTED REGION ID(RecordatorioController_EnviarNotificacion_POST_body) ENABLED START*/
+        // Seguridad: solo el destinatario del recordatorio.
+        if (!await EsMiRecordatorioAsync(p_oid)) return Forbid();
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await _recordatorioService.EnviarNotificacionAsync(p_oid);
