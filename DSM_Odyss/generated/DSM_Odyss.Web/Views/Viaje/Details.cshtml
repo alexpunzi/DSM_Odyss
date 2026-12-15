@@ -24,6 +24,20 @@
 
     var volverController = Model.EsPropietario ? (Model.EsPublico ? "Cliente" : "Viaje") : (Model.EsPublico ? "Home" : "Viaje");
     var volverAction = Model.EsPropietario ? (Model.EsPublico ? "Details" : "Index") : "Index";
+
+    // Si se llega desde el perfil de un usuario, la página de un destino o una búsqueda,
+    // el botón de volver lleva de nuevo allí en lugar de al destino por defecto.
+    string? volverUrl = null;
+    if (Uri.TryCreate(Context.Request.Headers.Referer.ToString(), UriKind.Absolute, out var origen) &&
+        string.Equals(origen.Host, Context.Request.Host.Host, StringComparison.OrdinalIgnoreCase))
+    {
+        var rutaOrigen = origen.AbsolutePath;
+        bool esPerfil = rutaOrigen.StartsWith("/Cliente/Details", StringComparison.OrdinalIgnoreCase);
+        bool esDestino = rutaOrigen.StartsWith("/Home/Destino", StringComparison.OrdinalIgnoreCase);
+        bool esBusqueda = (rutaOrigen == "/" || rutaOrigen.Equals("/Home/Index", StringComparison.OrdinalIgnoreCase) || rutaOrigen.Equals("/Home", StringComparison.OrdinalIgnoreCase))
+                          && origen.Query.Contains("q=");
+        if (esPerfil || esDestino || esBusqueda) volverUrl = origen.PathAndQuery;
+    }
 }
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -54,7 +68,7 @@
 
     @* ===== Barra superior: volver · (resumen · compartir · editar · borrar si es tuyo) ===== *@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        <a asp-controller="@volverController" asp-action="@volverAction"
+        <a href="@(volverUrl ?? Url.Action(volverAction, volverController))"
            class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3" title="Volver">
             <i class="bi bi-chevron-left"></i>
             <span>Volver</span>

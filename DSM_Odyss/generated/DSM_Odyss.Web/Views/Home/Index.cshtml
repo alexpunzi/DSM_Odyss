@@ -15,6 +15,21 @@
     }
     <partial name="_TopBar" />
 
+    @* En el móvil el buscador del menú queda escondido tras la hamburguesa: aquí está siempre a mano *@
+    <form asp-controller="Home" asp-action="Index" method="get" class="d-lg-none mb-4" role="search">
+        <div class="input-group">
+            <span class="input-group-text bg-white border-end-0 rounded-start-pill">
+                <i class="bi bi-search"></i>
+            </span>
+            <input type="text" name="q" value="@Model?.Busqueda"
+                   class="form-control border-start-0 bg-white"
+                   placeholder="Buscar viajes..." aria-label="Buscar viajes" />
+            <button class="btn btn-primary rounded-end-pill px-3" type="submit" title="Buscar">
+                <i class="bi bi-arrow-right"></i>
+            </button>
+        </div>
+    </form>
+
     <!-- 3. SECCIÓN: VIAJES POPULARES -->
     <div class="mb-5">
         <h4 class="fw-bold mb-3">Viajes populares</h4>

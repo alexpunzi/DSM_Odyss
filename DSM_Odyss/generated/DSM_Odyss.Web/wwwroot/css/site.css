@@ -281,3 +281,84 @@ footer {
     flex-shrink: 0;
     line-height: 1;
 }
+
+/* ===== Cabecera: menú, botones y hamburguesa ===== */
+
+/* Opciones del menú: al pasar el ratón, sombra blanca suave; la página actual, igual y en negrita */
+header .navbar .nav-link {
+    color: var(--odyss-ink) !important;
+    border-radius: 999px;
+    padding: .35rem .9rem !important;
+    font-weight: 500;
+    transition: background-color .15s, border-color .15s;
+}
+header .navbar .nav-link:hover,
+header .navbar .nav-link.active {
+    background-color: rgba(255, 255, 255, .35);
+}
+header .navbar .nav-link.active {
+    font-weight: 700;
+}
+
+/* Botón "Crear viaje" en azul (color info de la guía de estilo) */
+.btn-crear-viaje {
+    background-color: var(--odyss-info) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+    font-weight: 600;
+    transition: transform .12s ease, background-color .15s ease;
+}
+.btn-crear-viaje:hover,
+.btn-crear-viaje:focus-visible {
+    background-color: #3fb0ca !important;
+    color: var(--odyss-ink) !important;
+    transform: translateY(-1px);
+}
+
+/* Botón de perfil y "Crear viaje" cuando estamos en esa página */
+.btn-perfil.active,
+.btn-crear-viaje.active {
+    font-weight: 700;
+    box-shadow: 2px 2px 0 var(--odyss-ink) !important;
+}
+.btn-perfil.active {
+    background-color: var(--odyss-secondary) !important;
+}
+
+/* Cerrar sesión: blanco con texto rojo para que no se pierda sobre el naranja */
+.btn-cerrar-sesion {
+    background-color: var(--odyss-surface) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-danger) !important;
+    font-weight: 600;
+}
+.btn-cerrar-sesion:hover,
+.btn-cerrar-sesion:focus-visible {
+    background-color: var(--odyss-danger) !important;
+    color: #ffffff !important;
+}
+
+/* Botón hamburguesa: cuadrado redondeado blanco; el icono cambia a una X al abrir el menú */
+.navbar-toggler.toggler-odyss {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    line-height: 1;
+    background-color: var(--odyss-surface);
+    border: 1.5px solid var(--odyss-ink) !important;
+    border-radius: 12px;
+    color: var(--odyss-ink);
+    font-size: 1.6rem;
+    box-shadow: 2px 2px 0 rgba(26, 37, 38, .25);
+    transition: transform .12s ease;
+}
+/* En ordenador el menú se ve entero: sin hamburguesa */
+@media (min-width: 992px) {
+    .navbar-expand-lg .navbar-toggler.toggler-odyss { display: none; }
+}
+.navbar-toggler.toggler-odyss:focus { box-shadow: 0 0 0 .2rem rgba(26, 37, 38, .25); }
+.navbar-toggler.toggler-odyss:active { transform: translateY(1px); }
+.toggler-odyss .icono-cerrar { display: none; font-size: 1.2rem; }
+.toggler-odyss[aria-expanded="true"] .icono-abrir { display: none; }
+.toggler-odyss[aria-expanded="true"] .icono-cerrar { display: inline; }
+

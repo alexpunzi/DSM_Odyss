@@ -1,7 +1,25 @@
 @using DSM_Odyss.Web.Utils.Security
 @using DSM_Odyss.Web.ViewModels
 @{
-    var activa = ViewData["TopBarActiva"]?.ToString()?.ToLowerInvariant() ?? "";
+    // Opción del menú activa según la página actual (controlador y acción de la ruta).
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var rutaId = ViewContext.RouteData.Values["id"]?.ToString();
+    var consultas = new[] { "Consultas", "ViajesPorEstado", "ViajesPublicos", "PorPais", "ConNombre", "PorViaje", "Pendientes",
+        "ConMultimedia", "ConTareas", "ConRecordatoriosActivos", "ConViajesPublicos", "DelAnyo", "PaisesColoreados",
+        "DelTipo", "ConPuntuacionMinima", "PorEstado" };
+    bool esConsulta = consultas.Contains(accion);
+    bool Es(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase);
+    var activaInicio = Es("Home") && (accion == "Index" || accion == "Destino");
+    var activaConsultas = esConsulta;
+    var activaChecklists = !esConsulta && (Es("Checklist") || Es("Tarea"));
+    var activaNotificaciones = !esConsulta && Es("Recordatorio");
+    var activaCrear = Es("Viaje") && accion == "Create";
+    // Mi perfil: mi página de perfil (sin id o con el mío) y sus pestañas.
+    var activaPerfil = !esConsulta && (
+        (Es("Cliente") && (string.IsNullOrEmpty(rutaId) || rutaId == User.Identity?.Name)) ||
+        Es("Estadisticas") || (Es("Viaje") && accion == "Index") || (Es("Destino") && accion == "Index") ||
+        (Es("Carpeta") && accion == "Index") || (Es("Resena") && accion == "Index"));
     var clienteSesion = Context.Session.GetUser<ClienteViewModel>();
     var nombreMostrar = !string.IsNullOrWhiteSpace(clienteSesion?.User)
         ? $"@{clienteSesion.User}"
@@ -34,10 +52,10 @@
                 </a>
 
                 @* Botón de 3 barras cuando la pantalla es estrecha *@
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation"
-                        aria-controls="mainNavigation" aria-expanded="false" aria-label="Mostrar u ocultar navegación"
-                        style="border: 1.5px solid #1a2526;">
-                    <span class="navbar-toggler-icon"></span>
+                <button class="navbar-toggler toggler-odyss" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation"
+                        aria-controls="mainNavigation" aria-expanded="false" aria-label="Mostrar u ocultar navegación">
+                    <i class="bi bi-list icono-abrir"></i>
+                    <i class="bi bi-x-lg icono-cerrar"></i>
                 </button>
 
                 @* Contenido desplegable *@
@@ -46,24 +64,24 @@
                     @* Enlaces principales *@
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
                         <li class="nav-item">
-                            <a class="nav-link @(activa == "inicio" ? "active fw-bold" : "")" style="color: #1a2526;" asp-controller="Home" asp-action="Index">
+                            <a class="nav-link @(activaInicio ? "active" : "")" aria-current="@(activaInicio ? "page" : null)" asp-controller="Home" asp-action="Index">
                                 <i class="bi bi-house me-1"></i>Inicio
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" style="color: #1a2526;" asp-controller="Home" asp-action="Consultas">
+                            <a class="nav-link @(activaConsultas ? "active" : "")" aria-current="@(activaConsultas ? "page" : null)" asp-controller="Home" asp-action="Consultas">
                                 <i class="bi bi-funnel me-1"></i>Consultas
                             </a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link @(activa == "checklist" ? "active fw-bold" : "")" style="color: #1a2526;" asp-controller="Checklist" asp-action="Index">
+                                <a class="nav-link @(activaChecklists ? "active" : "")" aria-current="@(activaChecklists ? "page" : null)" asp-controller="Checklist" asp-action="Index">
                                     <i class="bi bi-check2-square me-1"></i>Checklists
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" style="color: #1a2526;" asp-controller="Recordatorio" asp-action="Index">
+                                <a class="nav-link @(activaNotificaciones ? "active" : "")" aria-current="@(activaNotificaciones ? "page" : null)" asp-controller="Recordatorio" asp-action="Index">
                                     <i class="bi bi-bell me-1"></i>Notificaciones
                                 </a>
                             </li>
@@ -90,12 +108,12 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <a asp-controller="Viaje" asp-action="Create"
-                               class="btn btn-primary btn-sm rounded-pill px-3 @(activa == "crear" ? "fw-bold" : "")">
+                               class="btn btn-crear-viaje btn-sm rounded-pill px-3 @(activaCrear ? "active" : "")" aria-current="@(activaCrear ? "page" : null)">
                                 <i class="bi bi-plus-lg me-1"></i>Crear viaje
                             </a>
 
                             <a asp-controller="Cliente" asp-action="Details" asp-route-id="@User.Identity?.Name"
-                               class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1" title="Mi perfil">
+                               class="btn btn-outline-secondary btn-perfil btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1 @(activaPerfil ? "active" : "")" title="Mi perfil" aria-current="@(activaPerfil ? "page" : null)">
                                 @* Foto de perfil; si el usuario no tiene, la imagen falla y se muestra el icono *@
                                 <img src="@Url.Action("Foto", "Cliente", new { id = User.Identity?.Name })" alt=""
                                      class="rounded-circle object-fit-cover" style="width: 20px; height: 20px;"
@@ -104,7 +122,7 @@
                             </a>
 
                             <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 w-100" title="Cerrar sesión">
+                                <button type="submit" class="btn btn-cerrar-sesion btn-sm rounded-pill px-3 w-100" title="Cerrar sesión">
                                     <i class="bi bi-box-arrow-right"></i>
                                     <span class="d-lg-none ms-1">Cerrar sesión</span>
                                 </button>
@@ -127,7 +145,8 @@
     </main>
 
     <footer class="py-3 mt-auto">
-        <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2 small">
+        @* En una sola fila también en el móvil: copyright a la izquierda y privacidad a la derecha *@
+        <div class="container d-flex justify-content-between align-items-center gap-2 small">
             <span>&copy; @DateTime.Now.Year Odyss</span>
             <a asp-controller="Home" asp-action="Privacy" style="color: #1a2526;">Privacidad</a>
         </div>
