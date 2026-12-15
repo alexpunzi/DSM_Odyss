@@ -18,4 +18,7 @@ public class PerfilCabeceraViewModel
 
     // true = solo foto y nombre, sin nº de viajes ni campana (M12).
     public bool Compacta { get; set; }
+
+    // true = perfil de otro usuario: sin ajustes, campana, cámara ni pestañas privadas.
+    public bool EsOtroUsuario { get; set; }
 }

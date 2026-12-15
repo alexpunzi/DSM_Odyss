@@ -33,7 +33,15 @@
 
 @* Volver: desde Mi galería → Home; desde cualquier otra página del perfil → Mi galería *@
 <div class="mb-3">
-    @if (Model.PestanaActiva == "galeria")
+    @if (Model.EsOtroUsuario)
+    {
+        @* Perfil de otro usuario: volver a la página anterior (o al inicio si se entró directamente) *@
+        <a asp-controller="Home" asp-action="Index" onclick="if (history.length > 1) { history.back(); return false; }"
+           class="btn btn-outline-secondary rounded-circle p-2" title="Volver">
+            <i class="bi bi-chevron-left fs-5"></i>
+        </a>
+    }
+    else if (Model.PestanaActiva == "galeria")
     {
         <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary rounded-circle p-2" title="Volver al inicio">
             <i class="bi bi-chevron-left fs-5"></i>
@@ -50,7 +58,8 @@
 @* Foto + nombre de usuario (+ nº de viajes y campana si no es compacta) *@
 <div class="d-flex align-items-center gap-3">
     <div class="perfil-avatar-wrap">
-        <a asp-controller="Cliente" asp-action="Details" class="perfil-avatar text-decoration-none" title="Mi perfil">
+        @{ string? perfilId = Model.EsOtroUsuario ? Model.Id.ToString() : null; }
+        <a asp-controller="Cliente" asp-action="Details" asp-route-id="@perfilId" class="perfil-avatar text-decoration-none" title="@(Model.EsOtroUsuario ? "Perfil de " + Model.Username : "Mi perfil")">
             @if (!string.IsNullOrWhiteSpace(Model.FotoUrl))
             {
                 <img src="@Model.FotoUrl" alt="Foto de perfil de @Model.Username" />
@@ -60,7 +69,7 @@
                 <i class="bi bi-person"></i>
             }
         </a>
-        @if (!Model.Compacta)
+        @if (!Model.Compacta && !Model.EsOtroUsuario)
         {
             <a asp-controller="Cliente" asp-action="CambiarFoto" class="perfil-avatar-camara btn btn-dark border border-2 border-white" title="Cambiar foto de perfil">
                 <i class="bi bi-camera"></i>
@@ -69,13 +78,17 @@
     </div>
     <div>
         <div class="fs-5 fw-semibold">@@@Model.Username</div>
-        @if (!Model.Compacta)
+        @if (Model.EsOtroUsuario)
+        {
+            <small class="text-muted">@Model.TotalViajes @(Model.TotalViajes == 1 ? "viaje público" : "viajes públicos")</small>
+        }
+        else if (!Model.Compacta)
         {
             <small class="text-muted">@Model.TotalViajes @(Model.TotalViajes == 1 ? "viaje" : "viajes")</small>
         }
     </div>
 
-    @if (!Model.Compacta)
+    @if (!Model.Compacta && !Model.EsOtroUsuario)
     {
         @* Ajustes de la cuenta *@
         <div class="dropdown ms-auto align-self-start">
@@ -108,7 +121,7 @@
 <hr class="my-3" />
 
 @* Barra de pestañas (solo si la página indica una) *@
-@if (Model.PestanaActiva is not null)
+@if (Model.PestanaActiva is not null && !Model.EsOtroUsuario)
 {
     <partial name="_PerfilNav" model="Model.PestanaActiva" />
 }

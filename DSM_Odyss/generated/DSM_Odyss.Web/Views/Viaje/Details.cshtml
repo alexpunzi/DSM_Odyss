@@ -115,7 +115,7 @@
             <h1 class="h2 fw-bold mb-1">@Model.Titulo</h1>
             @if (!Model.EsPropietario)
             {
-                <div class="text-muted small">por <span class="fw-semibold">@@@Model.AutorUsername</span></div>
+                <div class="text-muted small">por <span class="fw-semibold"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(Model.AutorId, Model.AutorUsername)" /></span></div>
             }
         </div>
 
@@ -390,7 +390,7 @@
                                 <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(r.AutorId, r.AutorFoto, 32, r.Autor)" />
                                 <div class="flex-grow-1" style="min-width: 0;">
                                     <div class="d-flex justify-content-between">
-                                        <span class="small fw-bold">@@@r.Autor</span>
+                                        <span class="small fw-bold"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(r.AutorId, r.Autor)" /></span>
                                         <span class="text-muted" style="font-size: .75rem;">@r.Fecha.ToString("dd/MM/yyyy")</span>
                                     </div>
                                     <div class="text-warning small">

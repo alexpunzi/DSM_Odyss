@@ -1,7 +1,7 @@
 @model DSM_Odyss.Web.ViewModels.PerfilUsuarioViewModel
 
 @{
-    ViewData["Title"] = "Mi perfil";
+    ViewData["Title"] = Model.EsPropio ? "Mi perfil" : $"Perfil de @{Model.Username}";
 }
 
 <style>
@@ -18,15 +18,16 @@
 
 <div class="py-2">
 
-    @await Component.InvokeAsync("PerfilCabecera", new { pestana = "galeria" })
+    @* En el perfil de otro usuario la cabecera muestra sus datos, sin ajustes ni pestañas privadas *@
+    @await Component.InvokeAsync("PerfilCabecera", new { pestana = "galeria", clienteId = Model.Id })
 
     @* ===== MIS VIAJES (M08) ===== *@
     <section class="mb-5">
-        <h2 class="h4 fw-semibold mb-3">Mis viajes</h2>
+        <h2 class="h4 fw-semibold mb-3">@(Model.EsPropio ? "Mis viajes" : "Viajes públicos")</h2>
 
         @if (!Model.Viajes.Any())
         {
-            <p class="text-muted small mb-0">Todavía no tienes viajes públicos.</p>
+            <p class="text-muted small mb-0">@(Model.EsPropio ? "Todavía no tienes viajes públicos." : $"@{Model.Username} todavía no tiene viajes públicos.")</p>
         }
         else
         {
@@ -63,14 +64,21 @@
         @* ===== COLUMNA IZQUIERDA: RESEÑAS RECIENTES (M08 / M16) ===== *@
         <div class="col-12 col-lg-6">
             <section class="h-100">
-                <a asp-controller="Resena" asp-action="Index" class="seccion-titulo d-inline-flex align-items-center gap-1 mb-3">
-                    <h2 class="h4 fw-semibold mb-0">Reseñas recientes</h2>
-                    <i class="bi bi-chevron-right"></i>
-                </a>
+                @if (Model.EsPropio)
+                {
+                    <a asp-controller="Resena" asp-action="Index" class="seccion-titulo d-inline-flex align-items-center gap-1 mb-3">
+                        <h2 class="h4 fw-semibold mb-0">Reseñas recientes</h2>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+                else
+                {
+                    <h2 class="h4 fw-semibold mb-3">Reseñas recibidas</h2>
+                }
 
                 @if (!Model.Resenas.Any())
                 {
-                    <p class="text-muted small mb-0">Tus viajes todavía no han recibido reseñas.</p>
+                    <p class="text-muted small mb-0">@(Model.EsPropio ? "Tus viajes todavía no han recibido reseñas." : "Sus viajes todavía no han recibido reseñas.")</p>
                 }
                 else
                 {
@@ -93,7 +101,7 @@
                                                 <i class="bi @(i <= resena.Puntuacion ? "bi-star-fill" : "bi-star")"></i>
                                             }
                                         </span>
-                                        <span class="text-muted ms-1" style="font-size: .75rem;">por @@@resena.Autor</span>
+                                        <span class="text-muted ms-1" style="font-size: .75rem;">por <partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(resena.AutorId, resena.Autor)" /></span>
                                     </div>
                                     @if (!string.IsNullOrWhiteSpace(resena.Comentario))
                                     {
@@ -110,10 +118,17 @@
         @* ===== COLUMNA DERECHA: GALERÍA DE RECUERDOS (M16) ===== *@
         <div class="col-12 col-lg-6">
             <section class="h-100">
-                <a asp-controller="Carpeta" asp-action="Index" class="seccion-titulo d-inline-flex align-items-center gap-1 mb-3">
-                    <h2 class="h4 fw-semibold mb-0">Galería de recuerdos</h2>
-                    <i class="bi bi-chevron-right"></i>
-                </a>
+                @if (Model.EsPropio)
+                {
+                    <a asp-controller="Carpeta" asp-action="Index" class="seccion-titulo d-inline-flex align-items-center gap-1 mb-3">
+                        <h2 class="h4 fw-semibold mb-0">Galería de recuerdos</h2>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+                else
+                {
+                    <h2 class="h4 fw-semibold mb-3">Galería de recuerdos</h2>
+                }
 
                 @if (!Model.EsPropio)
                 {

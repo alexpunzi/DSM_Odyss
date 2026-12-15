@@ -15,15 +15,32 @@ public class PerfilCabeceraViewComponent : ViewComponent
         _clienteService = clienteService;
     }
 
-    public async Task<IViewComponentResult> InvokeAsync(string? pestana = null, bool compacta = false)
+    // clienteId: si se indica y no es el usuario conectado, se muestra la cabecera del perfil de otro usuario.
+    public async Task<IViewComponentResult> InvokeAsync(string? pestana = null, bool compacta = false, int? clienteId = null)
     {
         // Al iniciar sesión, HARIA guarda el Id del cliente en User.Identity.Name.
         if (!int.TryParse(User.Identity?.Name, out var id))
             return Content(string.Empty);
 
-        var cliente = await _clienteService.LeerClienteOIDAsync(id);
+        bool esOtro = clienteId is int otroId && otroId != id;
+        var cliente = await _clienteService.LeerClienteOIDAsync(esOtro ? clienteId!.Value : id);
         if (cliente is null)
             return Content(string.Empty);
+
+        if (esOtro)
+        {
+            // Perfil público de otro usuario: solo foto, nombre y viajes públicos.
+            return View(new PerfilCabeceraViewModel
+            {
+                Id = cliente.Id,
+                Username = cliente.User,
+                TotalViajes = cliente.Viajes.Count(v => v.EsPublico),
+                FotoUrl = string.IsNullOrWhiteSpace(cliente.FotoPerfil)
+                    ? null
+                    : Url.Action("Foto", "Cliente", new { id = cliente.Id, v = cliente.FotoPerfil }),
+                EsOtroUsuario = true
+            });
+        }
 
         // Recordatorios del usuario que todavía no se han enviado.
         var misPendientes = cliente.Recordatorios.Count(r => !r.Enviado);

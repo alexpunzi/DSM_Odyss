@@ -65,8 +65,11 @@ public partial class ClienteController : Controller
             Id = entity.Id,
             Username = entity.User,
             NombreCompleto = $"{entity.Nombre} {entity.Apellidos}".Trim(),
-            TotalViajes = entity.Viajes.Count,
             EsPropio = User.Identity?.Name == entity.Id.ToString(),
+            // En el perfil de otro usuario solo cuentan sus viajes públicos.
+            TotalViajes = User.Identity?.Name == entity.Id.ToString()
+                ? entity.Viajes.Count
+                : entity.Viajes.Count(v => v.EsPublico),
 
             // Mis viajes: del más reciente al más antiguo.
             Viajes = entity.Viajes
@@ -91,6 +94,7 @@ public partial class ClienteController : Controller
                     Id = x.Resena.Id,
                     TituloViaje = x.Viaje.Titulo,
                     Autor = clientes.FirstOrDefault(c => c.Resenas.Any(r => r.Id == x.Resena.Id))?.User ?? "anónimo",
+                    AutorId = clientes.FirstOrDefault(c => c.Resenas.Any(r => r.Id == x.Resena.Id))?.Id,
                     Puntuacion = x.Resena.Puntuacion,
                     Comentario = x.Resena.Comentario,
                     FechaViaje = x.Viaje.FechaInicio

@@ -1,0 +1,4 @@
+@model DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel
+@* Nombre de usuario que lleva a su perfil. Uso: <partial name="_EnlacePerfil" model="new EnlacePerfilViewModel(id, usuario)" /> *@
+@{ var texto = Model.ConArroba ? "@" + Model.Usuario : Model.Usuario; }
+@if (Model.ClienteId is int id && id > 0){<a asp-controller="Cliente" asp-action="Details" asp-route-id="@id" class="link-dark link-underline-opacity-0 link-underline-opacity-75-hover" title="Ver el perfil de @Model.Usuario">@texto</a>}else{<text>@texto</text>}

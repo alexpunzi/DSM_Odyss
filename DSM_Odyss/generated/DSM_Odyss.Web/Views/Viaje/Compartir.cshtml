@@ -63,7 +63,7 @@
                             <input type="hidden" name="clienteId" value="@usuario.Id" />
                             <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(usuario.Id, usuario.FotoPerfil, 32, usuario.Usuario)" />
                             <div class="flex-grow-1" style="min-width: 0;">
-                                <div class="fw-semibold text-truncate">@@@usuario.Usuario</div>
+                                <div class="fw-semibold text-truncate"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(usuario.Id, usuario.Usuario)" /></div>
                                 <div class="small text-body-secondary text-truncate">@usuario.NombreCompleto</div>
                             </div>
                             <button type="submit" class="btn btn-sm btn-dark">Compartir</button>
@@ -92,7 +92,7 @@
                     {
                         <div class="list-group-item d-flex align-items-center gap-2">
                             <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(compartido.Id, compartido.FotoPerfil, 24, compartido.Usuario)" />
-                            <span class="flex-grow-1 text-truncate">@@@compartido.Usuario</span>
+                            <span class="flex-grow-1 text-truncate"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(compartido.Id, compartido.Usuario)" /></span>
                             <span class="badge rounded-pill text-bg-light border">Solo ver</span>
                             <form asp-controller="Viaje" asp-action="DejarDeCompartir" method="post">
                                 @Html.AntiForgeryToken()

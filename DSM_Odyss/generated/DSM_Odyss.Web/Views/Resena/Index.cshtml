@@ -78,7 +78,7 @@
                                                 <i class="bi @(i <= resena.Puntuacion ? "bi-star-fill" : "bi-star")"></i>
                                             }
                                         </span>
-                                        <span class="small text-muted">por <strong class="text-dark">@@@resena.Autor</strong></span>
+                                        <span class="small text-muted">por <strong><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(resena.AutorId, resena.Autor)" /></strong></span>
                                     </div>
 
                                     @if (!string.IsNullOrWhiteSpace(resena.Comentario))
