@@ -1,0 +1,100 @@
+@model DSM_Odyss.Web.ViewModels.AdminDestinosViewModel
+@{
+    ViewData["Title"] = "Catálogo de destinos";
+    ViewData["AdminActiva"] = "destinos";
+}
+
+<div class="py-2">
+    <partial name="_AdminNav" />
+
+    <div class="row g-4">
+        @* Añadir destino *@
+        <div class="col-12 col-lg-4 order-lg-2">
+            <div class="card p-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-odyss-primary"></i>Añadir destino</h2>
+                <form asp-action="CrearDestino" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label for="nuevo-pais" class="form-label small fw-semibold mb-1">País</label>
+                        <input id="nuevo-pais" name="pais" class="form-control" required placeholder="Italia" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="nueva-ciudad" class="form-label small fw-semibold mb-1">Ciudad</label>
+                        <input id="nueva-ciudad" name="ciudad" class="form-control" placeholder="Roma" />
+                    </div>
+                    <button type="submit" class="btn btn-primary rounded-pill w-100">Añadir al catálogo</button>
+                </form>
+            </div>
+        </div>
+
+        @* Listado *@
+        <div class="col-12 col-lg-8 order-lg-1">
+            <form asp-action="Destinos" method="get" class="d-flex gap-2 mb-3">
+                <input name="q" value="@Model.Busqueda" class="form-control" placeholder="Buscar país o ciudad" aria-label="Buscar país o ciudad" />
+                <button type="submit" class="btn btn-outline-dark rounded-pill px-3"><i class="bi bi-search"></i></button>
+            </form>
+            <p class="small text-muted">Solo se pueden borrar los destinos que no usa ningún viaje.</p>
+
+            <div class="card p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">País</th>
+                                <th scope="col">Ciudad</th>
+                                <th scope="col" class="text-center">Usos</th>
+                                <th scope="col" class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.Destinos)
+                            {
+                                <tr>
+                                    <td>@d.Pais</td>
+                                    <td>@(string.IsNullOrWhiteSpace(d.Ciudad) ? "—" : d.Ciudad)</td>
+                                    <td class="text-center">@d.Usos</td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-outline-dark btn-sm rounded-pill" data-bs-toggle="collapse"
+                                                data-bs-target="#editar-@d.Id" aria-expanded="false" aria-controls="editar-@d.Id" title="Corregir">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        @if (d.Usos == 0)
+                                        {
+                                            <form asp-action="BorrarDestino" method="post" class="d-inline m-0"
+                                                  onsubmit="return confirm('¿Borrar este destino del catálogo?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@d.Id" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill" title="Borrar">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                                <tr class="collapse" id="editar-@d.Id">
+                                    <td colspan="4" class="bg-light">
+                                        <form asp-action="ModificarDestino" method="post" class="row g-2 align-items-end m-0">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@d.Id" />
+                                            <div class="col-12 col-sm-5">
+                                                <label class="form-label small mb-1" for="pais-@d.Id">País</label>
+                                                <input id="pais-@d.Id" name="pais" value="@d.Pais" class="form-control form-control-sm" required />
+                                            </div>
+                                            <div class="col-12 col-sm-5">
+                                                <label class="form-label small mb-1" for="ciudad-@d.Id">Ciudad</label>
+                                                <input id="ciudad-@d.Id" name="ciudad" value="@d.Ciudad" class="form-control form-control-sm" />
+                                            </div>
+                                            <div class="col-12 col-sm-2 d-grid">
+                                                <button type="submit" class="btn btn-primary btn-sm rounded-pill">Guardar</button>
+                                            </div>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

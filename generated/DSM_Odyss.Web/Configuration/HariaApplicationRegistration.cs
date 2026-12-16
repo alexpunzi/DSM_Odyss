@@ -23,6 +23,7 @@ public static class HariaApplicationRegistration
         services.AddSingleton<DSM_Odyss.Application.Abstractions.IHariaPasswordHasher, DSM_Odyss.Infrastructure.Security.HariaPasswordHasher>();
         services.AddSingleton<DSM_Odyss.Application.Abstractions.IHariaTokenGenerator, DSM_Odyss.Infrastructure.Security.HariaTokenGenerator>();
         services.AddScoped<DSM_Odyss.Application.Abstractions.IClienteRepository, DSM_Odyss.Infrastructure.Repositories.ClienteRepository>();
+        services.AddScoped<DSM_Odyss.Application.Abstractions.IAdministradorRepository, DSM_Odyss.Infrastructure.Repositories.AdministradorRepository>();
         services.AddSingleton<DSM_Odyss.Application.Abstractions.IUnitOfWorkFactory, DSM_Odyss.Infrastructure.UnitOfWorkFactory>();
         services.AddScoped<DSM_Odyss.Application.Services.EstadisticasService>();
         services.AddScoped<DSM_Odyss.Application.Services.ViajeService>();
@@ -38,6 +39,7 @@ public static class HariaApplicationRegistration
         services.AddScoped<DSM_Odyss.Application.Services.TareaService>();
         services.AddScoped<DSM_Odyss.Application.Services.ResenaService>();
         services.AddScoped<DSM_Odyss.Application.Services.ClienteService>();
+        services.AddScoped<DSM_Odyss.Application.Services.AdministradorService>();
         return services;
     }
 

@@ -43,7 +43,26 @@ public static class EstadisticasAssembler
         vm.ArchivosAlmacenados = metricas.ArchivosAlmacenados;
         vm.TopDestinos = metricas.TopDestinos.ToList();
         vm.PuntuacionMediaResenas = metricas.PuntuacionMediaResenas;
+        // La página muestra el total hasta hoy (no el del año guardado en la entidad).
+        vm.PaisesVisitados = metricas.PaisesVisitados.Count;
+        vm.FotosSubidas = metricas.FotosSubidas;
+        vm.DestinoMasVisitado = metricas.DestinoEstrella;
+        vm.ProximosViajes = metricas.ProximosViajes;
+        vm.SiguienteViajeId = metricas.SiguienteViajeId;
+        vm.SiguienteViajeTitulo = metricas.SiguienteViajeTitulo;
+        vm.SiguienteViajeFecha = metricas.SiguienteViajeFecha;
         return vm;
+    }
+
+    public static void AplicarPassportRecap(
+        DSM_Odyss.Web.ViewModels.EstadisticasViewModel vm,
+        DSM_Odyss.Web.Controllers.EstadisticasController.PassportRecapCalculado recap)
+    {
+        vm.RecapAnyo = recap.Anyo;
+        vm.RecapViajes = recap.Viajes;
+        vm.RecapPaises = recap.Paises.ToList();
+        vm.RecapFotos = recap.Fotos;
+        vm.RecapDestinoEstrella = recap.DestinoEstrella;
     }
     /*PROTECTED REGION END*/
 }

@@ -22,8 +22,9 @@ public sealed partial class EstadisticasService
         Estadisticas estadisticas = await _repository.ReadAsync(p_oid)
             ?? throw new ModelException("Estadisticas not found.");
         Cliente propietario = await ObtenerPropietarioAsync(estadisticas);
+        // Solo viajes realizados (ya empezados) de ese año: un viaje planificado aún no se ha hecho.
         Viaje[] viajes = propietario.Viajes
-            .Where(viaje => viaje.FechaInicio.Year == p_anyo)
+            .Where(viaje => viaje.FechaInicio.Year == p_anyo && viaje.FechaInicio.Date <= DateTime.Today)
             .ToArray();
 
         Destino[] destinos = viajes
@@ -56,7 +57,7 @@ public sealed partial class EstadisticasService
         estadisticas.DestinoMasVisitado = destinoMasVisitado;
         await _repository.SaveAsync(estadisticas);
 
-        // Kilometres are not included because the current domain model has no distance data.
+        // Los kilómetros se calculan en la web (Utils/Geo/CalculadoraKilometros.cs).
         return $"Passport Recap {p_anyo}: {paises.Length} países visitados, {fotos} fotos subidas, destino más visitado: {destinoMasVisitado ?? "ninguno"}.";
         /*PROTECTED REGION END*/
     }

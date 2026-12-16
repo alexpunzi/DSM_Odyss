@@ -1,0 +1,153 @@
+@model DSM_Odyss.Web.ViewModels.AdminPanelViewModel
+@{
+    ViewData["Title"] = "Panel de administración";
+    ViewData["AdminActiva"] = "panel";
+}
+
+<div class="py-2">
+    <partial name="_AdminNav" />
+
+    <p class="text-muted mb-4">Hola, <strong>@Model.NombreAdministrador</strong>. Así está Odyss hoy.</p>
+
+    @* Cifras principales *@
+    <div class="row g-3 g-lg-4 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card stat-card--coral p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="stat-label">Usuarios</span>
+                    <span class="stat-icon"><i class="bi bi-people"></i></span>
+                </div>
+                <div class="display-6 fw-bold mb-1">@Model.TotalClientes</div>
+                <div class="small text-muted"><a asp-action="Usuarios">Gestionar usuarios</a></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card stat-card--sky p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="stat-label">Viajes</span>
+                    <span class="stat-icon"><i class="bi bi-airplane"></i></span>
+                </div>
+                <div class="display-6 fw-bold mb-1">@Model.TotalViajes</div>
+                <div class="small text-muted">@Model.ViajesPublicos públicos · <a asp-action="Viajes">moderar</a></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card stat-card--sun p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="stat-label">Reseñas</span>
+                    <span class="stat-icon"><i class="bi bi-star-half"></i></span>
+                </div>
+                <div class="display-6 fw-bold mb-1">@Model.TotalResenas</div>
+                <div class="small text-muted">Media @Model.PuntuacionMedia.ToString("0.0") / 5 · <a asp-action="Resenas" asp-route-max="2">@Model.ResenasNegativas negativas</a></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card stat-card--red p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="stat-label">Catálogo de destinos</span>
+                    <span class="stat-icon"><i class="bi bi-geo-alt"></i></span>
+                </div>
+                <div class="display-6 fw-bold mb-1">@Model.TotalDestinos</div>
+                <div class="small text-muted">@Model.PaisesDistintos países en los viajes · <a asp-action="Destinos">gestionar</a></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-4">
+            <div class="card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-tags me-2 text-odyss-primary"></i>Viajes por tipo</h2>
+                @foreach (var c in Model.ViajesPorTipo)
+                {
+                    var pct = Model.TotalViajes > 0 ? c.Total * 100 / Model.TotalViajes : 0;
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small"><span>@c.Nombre</span><strong>@c.Total</strong></div>
+                        <div class="progress" style="height: 8px;" role="progressbar" aria-label="@c.Nombre" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar" style="width: @pct%; background-color: var(--odyss-primary);"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-flag me-2 text-odyss-primary"></i>Viajes por estado</h2>
+                @foreach (var c in Model.ViajesPorEstado)
+                {
+                    var pct = Model.TotalViajes > 0 ? c.Total * 100 / Model.TotalViajes : 0;
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small"><span>@c.Nombre</span><strong>@c.Total</strong></div>
+                        <div class="progress" style="height: 8px;" role="progressbar" aria-label="@c.Nombre" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar" style="width: @pct%; background-color: var(--odyss-info);"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-trophy me-2 text-odyss-primary"></i>Países más visitados</h2>
+                @if (Model.PaisesMasVisitados.Any())
+                {
+                    <ol class="list-group list-group-numbered list-group-flush">
+                        @foreach (var c in Model.PaisesMasVisitados)
+                        {
+                            <li class="list-group-item px-0 py-1 d-flex justify-content-between align-items-center bg-transparent">
+                                <span class="ms-2 me-auto">@c.Nombre</span>
+                                <span class="small text-muted">@c.Total @(c.Total == 1 ? "viaje" : "viajes")</span>
+                            </li>
+                        }
+                    </ol>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">Aún no hay viajes realizados.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-4">
+            <div class="card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-walking me-2 text-odyss-primary"></i>Usuarios más viajeros</h2>
+                <ol class="list-group list-group-numbered list-group-flush">
+                    @foreach (var c in Model.UsuariosMasViajeros)
+                    {
+                        <li class="list-group-item px-0 py-1 d-flex justify-content-between align-items-center bg-transparent">
+                            <span class="ms-2 me-auto">@c.Nombre</span>
+                            <span class="small text-muted">@c.Total viajes</span>
+                        </li>
+                    }
+                </ol>
+            </div>
+        </div>
+        <div class="col-12 col-lg-8">
+            <div class="card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-exclamation-octagon me-2 text-odyss-primary"></i>Últimas reseñas negativas</h2>
+                    <a asp-action="Resenas" asp-route-max="2" class="small">Ver todas</a>
+                </div>
+                @if (Model.UltimasResenasNegativas.Any())
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var r in Model.UltimasResenasNegativas)
+                        {
+                            <li class="list-group-item px-0 bg-transparent">
+                                <div class="d-flex justify-content-between small">
+                                    <span><strong>@r.Autor</strong> en «@r.Viaje»</span>
+                                    <span class="text-warning text-nowrap">@(new string('★', r.Puntuacion))<span class="text-muted">@(new string('★', 5 - r.Puntuacion))</span></span>
+                                </div>
+                                <div class="small text-muted">@r.Comentario</div>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">No hay reseñas negativas.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

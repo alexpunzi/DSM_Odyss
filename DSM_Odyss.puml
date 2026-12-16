@@ -62,6 +62,21 @@ package "ModeloDeDominio_Odyss" {
     +agregarResenaRelacion(p_oid: long <<oid>>, p_resenas_oid: long[*] <<oid>>): void <<Relationer>> ClienteResena.resenas
   }
 
+  class Administrador <<User>> {
+    -id: long <<oid>> <<isToken>>
+    -user: string
+    -password: string <<password>>
+    -nombre: string
+    -email: string
+    --
+    +crearAdministrador(p_user: string, p_password: string <<password>>, p_nombre: string, p_email: string): Administrador <<New>>
+    +borrarAdministrador(p_oid: long <<oid>>): void <<Destroy>>
+    +modificarAdministrador(p_oid: long <<oid>>, p_user: string, p_password: string <<password>>, p_nombre: string, p_email: string): void <<Modifier>>
+    +leerAdministradorOID(p_oid: long <<oid>>): Administrador <<ReadOID>>
+    +leerTodosAdministradores(): Administrador[*] <<ReadAll>>
+    +login(p_user: string, p_password: string <<password>>): string <<Login>>
+  }
+
   class Estadisticas {
     -id: long <<oid>>
     -anyo: int [0..1]

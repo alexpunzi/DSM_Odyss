@@ -142,6 +142,7 @@ public static class SeedData
             // =====================================================================
             //  DATOS DE INICIO DE ODYSS
             //  Todos los usuarios tienen la contraseña: Odyss1234!
+            //  Clientes: aitana, juana, trinity, alex · Administrador: admin
             // =====================================================================
             await using var uow = unitOfWorkFactory.Create();
 
@@ -163,6 +164,11 @@ public static class SeedData
             var trinity = await clienteService.CrearClienteAsync("trinity", password, "Trinity", "Larsen", "trinity@odyss.es", new DateTime(2002, 12, 20), CanalNotificacion.sms, true);
             var alex = await clienteService.CrearClienteAsync("alex", password, "Alex", "Punzano", "alex@odyss.es", new DateTime(2003, 2, 8), CanalNotificacion.email, false);
             Ensure((await clienteService.LeerTodosClientesAsync()).Count >= 4, "Seed: usuarios creados.");
+
+            // Rol Administrador (clase Administrador <User>): un usuario con contraseña conocida.
+            var administradorService = new AdministradorService(uow);
+            await administradorService.CrearAdministradorAsync("admin", password, "Equipo Odyss", "admin@odyss.es");
+            Ensure((await administradorService.LeerTodosAdministradoresAsync()).Count >= 1, "Seed: administrador creado.");
 
             // ---------- 2. Ayudantes ----------
             // Reutiliza un destino si ya existe (mismo país y ciudad).
@@ -412,7 +418,7 @@ public static class SeedData
                     ("Casa de Ana Frank", 3, "09:00", (string?)null, 0)
                 });
 
-            Ensure((await viajeService.LeerTodosViajesAsync()).Count >= 15, "Seed: viajes creados.");
+            Ensure((await viajeService.LeerTodosViajesAsync()).Count >= 15, "Seed: viajes iniciales creados.");
 
             // ---------- 4. Reseñas cruzadas (solo en viajes públicos de otros usuarios) ----------
             await ResenaAsync(juana, italia.Viaje, 5, "¡Itinerario perfecto! Me lo apunto para el verano.", new DateTime(2026, 5, 2));
@@ -503,6 +509,727 @@ public static class SeedData
             await recordatorioService.CrearRecordatorioDeClienteAsync("Reservar hotel en Berlín", "Cerca del recinto del congreso", semana, semana.AddHours(18), TipoAviso.notificacion, false, alex.Id);
             await recordatorioService.CrearRecordatorioDeClienteAsync("Facturar online el vuelo a Nueva York", string.Empty, new DateTime(2026, 12, 19), new DateTime(2026, 12, 19, 10, 0, 0), TipoAviso.alarma, false, alex.Id);
 
+            // =====================================================================
+            //  DATOS DE PRUEBA AMPLIADOS: 17 viajes por usuario, reseñas variadas
+            //  (buenas y malas), todos los tipos y estados de viaje, más checklists,
+            //  recordatorios, contactos y elementos compartidos.
+            // =====================================================================
+
+            // ---------- 10. Más viajes ----------
+            // ===== aitana =====
+            var s_granada = await ViajeAsync(aitana, "Puente en Granada", new DateTime(2025, 12, 5), true, 320f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("España", "Granada", 3) },
+                new[]
+                {
+                    ("Alhambra y Generalife", 1, "10:00", (string?)"Entradas nominativas: llevar el DNI", 0),
+                    ("Mirador de San Nicolás", 1, "18:30", (string?)null, 0),
+                    ("Tapeo por el Albaicín", 2, "21:00", (string?)"Con cada caña te ponen una tapa", 0),
+                    ("Baños árabes", 3, "11:00", (string?)null, 0)
+                });
+
+            var s_bruselas = await ViajeAsync(aitana, "Bruselas y Brujas", new DateTime(2024, 3, 8), true, 520f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Bélgica", "Bruselas", 2), ("Bélgica", "Brujas", 2) },
+                new[]
+                {
+                    ("Grand Place", 1, "11:00", (string?)null, 0),
+                    ("Atomium", 2, "10:00", (string?)null, 0),
+                    ("Paseo en barca por los canales", 3, "12:00", (string?)null, 1),
+                    ("Taller de chocolate", 4, "16:00", (string?)"Reservado para dos personas", 1)
+                });
+
+            var s_oporto = await ViajeAsync(aitana, "Congreso de educación en Oporto", new DateTime(2025, 5, 14), false, 380f,
+                TipoViaje.trabajo, EstadoViaje.finalizado,
+                new[] { ("Portugal", "Oporto", 3) },
+                new[]
+                {
+                    ("Acreditación y ponencia inaugural", 1, "09:00", (string?)null, 0),
+                    ("Presentar el póster", 2, "12:00", (string?)"Llevar el tubo con el póster", 0),
+                    ("Cena en la Ribeira", 2, "21:00", (string?)null, 0),
+                    ("Bodegas de Vila Nova de Gaia", 3, "17:00", (string?)null, 0)
+                });
+
+            var s_viena = await ViajeAsync(aitana, "Mercadillos navideños de Viena y Salzburgo", new DateTime(2024, 12, 6), true, 1100f,
+                TipoViaje.familiar, EstadoViaje.finalizado,
+                new[] { ("Austria", "Viena", 3), ("Austria", "Salzburgo", 2) },
+                new[]
+                {
+                    ("Mercado de Navidad del Rathausplatz", 1, "18:00", (string?)"Probar el ponche", 0),
+                    ("Ópera Estatal", 2, "19:30", (string?)"Entradas de pie, muy baratas", 0),
+                    ("Casa natal de Mozart", 4, "11:00", (string?)null, 1),
+                    ("Fortaleza de Hohensalzburg", 5, "10:00", (string?)null, 1)
+                });
+
+            var s_amalfi = await ViajeAsync(aitana, "Nápoles y la Costa Amalfitana", new DateTime(2025, 6, 20), true, 1450f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Italia", "Nápoles", 2), ("Italia", "Positano", 3) },
+                new[]
+                {
+                    ("Pizza en el centro histórico", 1, "13:30", (string?)"Hay cola, pero merece la pena", 0),
+                    ("Pompeya", 2, "09:00", (string?)null, 0),
+                    ("Sendero de los Dioses", 3, "08:30", (string?)"Calzado cómodo y mucha agua", 1),
+                    ("Barco a Capri", 4, "10:00", (string?)null, 1)
+                });
+
+            var s_budapest = await ViajeAsync(aitana, "Escapada a Budapest", new DateTime(2023, 10, 12), true, 410f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Hungría", "Budapest", 4) },
+                new[]
+                {
+                    ("Baños Széchenyi", 1, "16:00", (string?)null, 0),
+                    ("Parlamento", 2, "10:00", (string?)"Visita guiada en español", 0),
+                    ("Bastión de los Pescadores", 2, "18:00", (string?)null, 0),
+                    ("Bares en ruinas", 3, "22:00", (string?)null, 0),
+                    ("Crucero nocturno por el Danubio", 4, "20:00", (string?)null, 0)
+                });
+
+            var s_sevilla = await ViajeAsync(aitana, "Semana Santa en Sevilla con mis padres", new DateTime(2025, 4, 13), false, 600f,
+                TipoViaje.familiar, EstadoViaje.finalizado,
+                new[] { ("España", "Sevilla", 3), ("España", "Córdoba", 1) },
+                new[]
+                {
+                    ("Real Alcázar", 1, "10:00", (string?)null, 0),
+                    ("Plaza de España", 1, "18:00", (string?)null, 0),
+                    ("Ver una procesión", 2, "22:00", (string?)"Coger sitio con tiempo", 0),
+                    ("Mezquita de Córdoba", 4, "10:00", (string?)null, 1)
+                });
+
+            var s_edimburgo = await ViajeAsync(aitana, "Edimburgo y las Highlands", new DateTime(2024, 8, 2), true, 1250f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Reino Unido", "Edimburgo", 3), ("Reino Unido", "Inverness", 3) },
+                new[]
+                {
+                    ("Castillo de Edimburgo", 1, "10:00", (string?)null, 0),
+                    ("Festival Fringe", 2, "19:00", (string?)"Mirar el programa el día antes", 0),
+                    ("Subir a Arthur's Seat", 3, "08:00", (string?)null, 0),
+                    ("Lago Ness", 4, "11:00", (string?)null, 1),
+                    ("Isla de Skye", 5, "09:00", (string?)"Excursión de día completo", 1)
+                });
+
+            var s_rioja = await ViajeAsync(aitana, "Curso de cata en La Rioja", new DateTime(2026, 10, 16), true, 280f,
+                TipoViaje.otro, EstadoViaje.finalizado,
+                new[] { ("España", "Logroño", 2) },
+                new[]
+                {
+                    ("Visita a bodega con cata", 1, "11:00", (string?)null, 0),
+                    ("Pinchos en la calle Laurel", 1, "21:00", (string?)null, 0),
+                    ("Curso de iniciación a la cata", 2, "10:00", (string?)"Dan diploma al final", 0)
+                });
+
+            var s_copenhague = await ViajeAsync(aitana, "Copenhague en bici", new DateTime(2026, 5, 28), true, 900f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Dinamarca", "Copenhague", 3) },
+                new[]
+                {
+                    ("Nyhavn", 1, "12:00", (string?)null, 0),
+                    ("Jardines de Tivoli", 1, "19:00", (string?)null, 0),
+                    ("Ruta en bici por Christiania", 2, "10:00", (string?)"Alquiler de bici en el hotel", 0),
+                    ("Castillo de Kronborg", 3, "11:00", (string?)null, 0)
+                });
+
+            var s_croacia = await ViajeAsync(aitana, "Croacia: Split y Dubrovnik", new DateTime(2027, 7, 3), true, 1300f,
+                TipoViaje.ocio, EstadoViaje.planificado,
+                new[] { ("Croacia", "Split", 3), ("Croacia", "Dubrovnik", 3) },
+                new[]
+                {
+                    ("Palacio de Diocleciano", 1, "10:00", (string?)null, 0),
+                    ("Excursión a Hvar", 2, "09:00", (string?)"Reservar el catamarán", 0),
+                    ("Murallas de Dubrovnik", 4, "08:30", (string?)"A primera hora, por el calor", 1),
+                    ("Kayak al atardecer", 5, "18:00", (string?)null, 1)
+                });
+
+            var s_bolonia = await ViajeAsync(aitana, "Visita a Lucía en Bolonia", new DateTime(2023, 2, 17), false, 350f,
+                TipoViaje.otro, EstadoViaje.finalizado,
+                new[] { ("Italia", "Bolonia", 4) },
+                new[]
+                {
+                    ("Torre Asinelli", 1, "11:00", (string?)"498 escalones", 0),
+                    ("Clase de pasta fresca", 2, "17:00", (string?)null, 0),
+                    ("Mercato di Mezzo", 3, "13:00", (string?)null, 0)
+                });
+
+            var s_tailandia = await ViajeAsync(aitana, "Viaje de fin de grado a Tailandia", new DateTime(2027, 6, 25), true, 1900f,
+                TipoViaje.ocio, EstadoViaje.planificado,
+                new[] { ("Tailandia", "Bangkok", 4), ("Tailandia", "Chiang Mai", 3), ("Tailandia", "Phuket", 4) },
+                new[]
+                {
+                    ("Gran Palacio", 1, "09:00", (string?)"Hombros y rodillas tapados", 0),
+                    ("Mercado flotante", 3, "07:00", (string?)null, 0),
+                    ("Santuario ético de elefantes", 6, "08:00", (string?)"Sin montar en ellos", 1),
+                    ("Clase de cocina tailandesa", 7, "16:00", (string?)null, 1),
+                    ("Islas Phi Phi", 9, "08:00", (string?)null, 2)
+                });
+
+            // ===== juana =====
+            var s_vietnam = await ViajeAsync(juana, "Mochilera por Vietnam", new DateTime(2024, 7, 5), true, 1300f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Vietnam", "Hanói", 3), ("Vietnam", "Hoi An", 4), ("Vietnam", "Ho Chi Minh", 3) },
+                new[]
+                {
+                    ("Comida callejera en el Barrio Antiguo", 1, "19:00", (string?)null, 0),
+                    ("Crucero por la bahía de Ha Long", 2, "08:00", (string?)"Noche en el barco", 0),
+                    ("Linternas de Hoi An", 5, "19:30", (string?)null, 1),
+                    ("Sastre a medida", 6, "11:00", (string?)"Dejar 24 h para las pruebas", 1),
+                    ("Túneles de Cu Chi", 9, "08:00", (string?)null, 2)
+                });
+
+            var s_bali = await ViajeAsync(juana, "Bali: surf y templos", new DateTime(2025, 8, 10), true, 1600f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Indonesia", "Bali", 10) },
+                new[]
+                {
+                    ("Clase de surf en Canggu", 1, "08:00", (string?)null, 0),
+                    ("Arrozales de Tegallalang", 3, "09:00", (string?)null, 0),
+                    ("Templo de Uluwatu y danza Kecak", 4, "17:30", (string?)null, 0),
+                    ("Amanecer en el monte Batur", 6, "03:30", (string?)"Salida de madrugada", 0),
+                    ("Nusa Penida", 8, "08:00", (string?)null, 0)
+                });
+
+            var s_camino = await ViajeAsync(juana, "Camino Portugués a Santiago", new DateTime(2024, 5, 2), true, 300f,
+                TipoViaje.otro, EstadoViaje.finalizado,
+                new[] { ("Portugal", "Oporto", 1), ("España", "Pontevedra", 3), ("España", "Santiago de Compostela", 2) },
+                new[]
+                {
+                    ("Sellar la credencial", 1, "07:00", (string?)null, 0),
+                    ("Etapa Tui - O Porriño", 2, "07:30", (string?)null, 1),
+                    ("Etapa Pontevedra - Caldas de Reis", 4, "07:00", (string?)"Salir pronto por el calor", 1),
+                    ("Llegada a la plaza del Obradoiro", 5, "12:00", (string?)null, 2),
+                    ("Recoger la Compostela", 6, "10:00", (string?)null, 2)
+                });
+
+            var s_menorca = await ViajeAsync(juana, "Vacaciones en Menorca con la familia", new DateTime(2025, 7, 19), false, 1100f,
+                TipoViaje.familiar, EstadoViaje.finalizado,
+                new[] { ("España", "Menorca", 7) },
+                new[]
+                {
+                    ("Cala Macarella", 1, "10:00", (string?)"Llegar antes de las 9 al aparcamiento", 0),
+                    ("Paseo por Ciutadella", 3, "19:00", (string?)null, 0),
+                    ("Excursión en barco", 5, "10:00", (string?)null, 0),
+                    ("Cova d'en Xoroi", 6, "21:00", (string?)null, 0)
+                });
+
+            var s_seul = await ViajeAsync(juana, "Seúl exprés", new DateTime(2023, 11, 3), true, 1250f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Corea del Sur", "Seúl", 5) },
+                new[]
+                {
+                    ("Palacio Gyeongbokgung con hanbok", 1, "10:00", (string?)"Con hanbok se entra gratis", 0),
+                    ("Mercado de Gwangjang", 1, "19:00", (string?)null, 0),
+                    ("Zona desmilitarizada (DMZ)", 3, "07:30", (string?)"Llevar el pasaporte", 0),
+                    ("N Seoul Tower", 4, "18:00", (string?)null, 0),
+                    ("Barrio de Hongdae", 5, "21:00", (string?)null, 0)
+                });
+
+            var s_peru = await ViajeAsync(juana, "Perú: Cuzco y Machu Picchu", new DateTime(2026, 5, 4), true, 2300f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Perú", "Lima", 2), ("Perú", "Cuzco", 6) },
+                new[]
+                {
+                    ("Ceviche en Miraflores", 1, "14:00", (string?)null, 0),
+                    ("Valle Sagrado", 3, "08:00", (string?)"Aclimatarse antes de subir", 1),
+                    ("Machu Picchu", 5, "06:00", (string?)"Entradas para el circuito 2", 1),
+                    ("Montaña de Colores", 7, "04:00", (string?)"Mucho frío al amanecer", 1)
+                });
+
+            var s_pirineo = await ViajeAsync(juana, "Rafting en el Pirineo", new DateTime(2023, 7, 14), true, 230f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("España", "Jaca", 3) },
+                new[]
+                {
+                    ("Rafting en el río Gállego", 1, "10:00", (string?)null, 0),
+                    ("Mallos de Riglos", 2, "09:00", (string?)null, 0),
+                    ("Ruta por Ordesa", 3, "08:00", (string?)"Bus lanzadera desde Torla", 0)
+                });
+
+            var s_cuenca = await ViajeAsync(juana, "Escapada rural con los abuelos", new DateTime(2024, 10, 11), false, 380f,
+                TipoViaje.familiar, EstadoViaje.finalizado,
+                new[] { ("España", "Cuenca", 3) },
+                new[]
+                {
+                    ("Casas Colgadas", 1, "11:00", (string?)null, 0),
+                    ("Ciudad Encantada", 2, "10:00", (string?)"Recorrido corto, apto para los abuelos", 0),
+                    ("Comida de morteruelo", 2, "14:00", (string?)"Mesa para 6 reservada", 0)
+                });
+
+            var s_dubai = await ViajeAsync(juana, "Dubái con escala", new DateTime(2025, 2, 20), true, 900f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Emiratos Árabes Unidos", "Dubái", 3) },
+                new[]
+                {
+                    ("Burj Khalifa", 1, "17:00", (string?)"Reservar la franja del atardecer", 0),
+                    ("Safari por el desierto", 2, "15:00", (string?)null, 0),
+                    ("Zoco del oro", 3, "10:00", (string?)null, 0)
+                });
+
+            var s_singapur = await ViajeAsync(juana, "Kuala Lumpur y Singapur", new DateTime(2027, 9, 1), true, 1700f,
+                TipoViaje.ocio, EstadoViaje.planificado,
+                new[] { ("Malasia", "Kuala Lumpur", 3), ("Singapur", "Singapur", 3) },
+                new[]
+                {
+                    ("Torres Petronas", 1, "18:00", (string?)null, 0),
+                    ("Cuevas Batu", 2, "09:00", (string?)null, 0),
+                    ("Gardens by the Bay", 4, "19:45", (string?)"Espectáculo de luces gratis", 1),
+                    ("Comer en un hawker centre", 5, "13:00", (string?)null, 1)
+                });
+
+            var s_irlanda = await ViajeAsync(juana, "Por fin, Irlanda", new DateTime(2027, 4, 22), false, 950f,
+                TipoViaje.ocio, EstadoViaje.planificado,
+                new[] { ("Irlanda", "Dublín", 3), ("Irlanda", "Galway", 3) },
+                new[]
+                {
+                    ("Guinness Storehouse", 1, "15:00", (string?)null, 0),
+                    ("Acantilados de Moher", 4, "09:00", (string?)null, 1),
+                    ("Música en directo en un pub", 5, "21:30", (string?)null, 1)
+                });
+
+            var s_feria = await ViajeAsync(juana, "Feria de Abril con las amigas", new DateTime(2026, 4, 21), true, 450f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("España", "Sevilla", 3) },
+                new[]
+                {
+                    ("Paseo de caballos por el Real", 1, "13:00", (string?)null, 0),
+                    ("Noche en la caseta", 1, "21:00", (string?)"Invitación de la peña", 0),
+                    ("Vermú en Triana", 3, "12:00", (string?)null, 0)
+                });
+
+            var s_tanzania = await ViajeAsync(juana, "Tanzania: safari y Zanzíbar", new DateTime(2027, 8, 10), true, 4200f,
+                TipoViaje.ocio, EstadoViaje.planificado,
+                new[] { ("Tanzania", "Arusha", 5), ("Tanzania", "Zanzíbar", 5) },
+                new[]
+                {
+                    ("Safari en el Serengeti", 1, "06:00", (string?)"Vacunas al día", 0),
+                    ("Cráter del Ngorongoro", 3, "07:00", (string?)null, 0),
+                    ("Stone Town", 6, "11:00", (string?)null, 1),
+                    ("Snorkel en el atolón de Mnemba", 8, "09:00", (string?)null, 1)
+                });
+
+            // ===== trinity =====
+            var s_parques = await ViajeAsync(trinity, "Parques nacionales del Oeste", new DateTime(2024, 9, 2), true, 3400f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Estados Unidos", "Las Vegas", 2), ("Estados Unidos", "Gran Cañón", 3), ("Estados Unidos", "Yosemite", 3) },
+                new[]
+                {
+                    ("El Strip de Las Vegas", 1, "21:00", (string?)null, 0),
+                    ("Amanecer en Mather Point", 3, "06:30", (string?)null, 1),
+                    ("Bright Angel Trail", 4, "07:00", (string?)"Mucha agua y no bajar hasta el río", 1),
+                    ("Glacier Point al atardecer", 7, "18:00", (string?)null, 2)
+                });
+
+            var s_laponia = await ViajeAsync(trinity, "Laponia: auroras y huskies", new DateTime(2023, 1, 15), true, 2200f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Finlandia", "Rovaniemi", 4), ("Noruega", "Tromsø", 3) },
+                new[]
+                {
+                    ("Pueblo de Papá Noel", 1, "11:00", (string?)null, 0),
+                    ("Trineo de huskies", 2, "10:00", (string?)"Ropa térmica incluida", 0),
+                    ("Noche en iglú de cristal", 3, "22:00", (string?)null, 0),
+                    ("Caza de auroras", 6, "21:00", (string?)null, 1)
+                });
+
+            var s_kenia = await ViajeAsync(trinity, "Voluntariado en Kenia", new DateTime(2024, 6, 30), true, 1500f,
+                TipoViaje.otro, EstadoViaje.finalizado,
+                new[] { ("Kenia", "Nairobi", 12) },
+                new[]
+                {
+                    ("Llegada y formación", 1, "09:00", (string?)null, 0),
+                    ("Clases de inglés en la escuela", 3, "08:00", (string?)null, 0),
+                    ("Safari en Masái Mara", 10, "06:00", (string?)"El fin de semana libre", 0)
+                });
+
+            var s_primavera = await ViajeAsync(trinity, "Primavera Sound", new DateTime(2025, 6, 4), true, 350f,
+                TipoViaje.otro, EstadoViaje.finalizado,
+                new[] { ("España", "Barcelona", 4) },
+                new[]
+                {
+                    ("Recoger la pulsera", 1, "16:00", (string?)null, 0),
+                    ("Conciertos en el Fòrum", 2, "19:00", (string?)"Llevar tapones", 0),
+                    ("Sagrada Familia", 4, "10:00", (string?)null, 0)
+                });
+
+            var s_dolomitas = await ViajeAsync(trinity, "Trekking por los Dolomitas", new DateTime(2025, 8, 22), true, 1100f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Italia", "Cortina d'Ampezzo", 5) },
+                new[]
+                {
+                    ("Tre Cime di Lavaredo", 1, "08:00", (string?)null, 0),
+                    ("Lago di Braies", 2, "07:00", (string?)"Ir antes de las 8 por el aforo", 0),
+                    ("Vía ferrata", 4, "09:00", (string?)"Alquilar el equipo", 0)
+                });
+
+            var s_patagonia = await ViajeAsync(trinity, "Patagonia en solitario", new DateTime(2026, 1, 10), true, 3100f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Argentina", "Buenos Aires", 2), ("Argentina", "El Calafate", 4), ("Argentina", "Ushuaia", 3) },
+                new[]
+                {
+                    ("Tango en San Telmo", 1, "21:00", (string?)null, 0),
+                    ("Glaciar Perito Moreno", 3, "09:00", (string?)null, 1),
+                    ("Minitrekking sobre el hielo", 4, "10:00", (string?)null, 1),
+                    ("Navegación por el canal Beagle", 7, "10:00", (string?)null, 2),
+                    ("Parque Nacional Tierra del Fuego", 8, "09:00", (string?)null, 2)
+                });
+
+            var s_asturias = await ViajeAsync(trinity, "Fin de semana en Asturias", new DateTime(2025, 10, 3), false, 260f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("España", "Oviedo", 1), ("España", "Cangas de Onís", 2) },
+                new[]
+                {
+                    ("Sidrería", 1, "21:00", (string?)null, 0),
+                    ("Lagos de Covadonga", 2, "09:00", (string?)"Bus obligatorio en temporada", 1),
+                    ("Ruta del Cares", 3, "08:30", (string?)null, 1)
+                });
+
+            var s_nzelanda = await ViajeAsync(trinity, "Nueva Zelanda en autocaravana", new DateTime(2027, 11, 2), true, 5200f,
+                TipoViaje.ocio, EstadoViaje.planificado,
+                new[] { ("Nueva Zelanda", "Auckland", 3), ("Nueva Zelanda", "Queenstown", 6) },
+                new[]
+                {
+                    ("Hobbiton", 2, "10:00", (string?)null, 0),
+                    ("Milford Sound", 5, "08:00", (string?)null, 1),
+                    ("Puenting en Kawarau", 6, "11:00", (string?)"El primero del mundo", 1),
+                    ("Roys Peak al amanecer", 7, "05:00", (string?)null, 1)
+                });
+
+            var s_estambul = await ViajeAsync(trinity, "Estambul y Capadocia", new DateTime(2023, 4, 14), true, 980f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Turquía", "Estambul", 3), ("Turquía", "Capadocia", 3) },
+                new[]
+                {
+                    ("Santa Sofía", 1, "09:00", (string?)null, 0),
+                    ("Gran Bazar", 2, "11:00", (string?)"Regatear siempre", 0),
+                    ("Ferry por el Bósforo", 3, "17:00", (string?)null, 0),
+                    ("Globo al amanecer", 4, "05:00", (string?)"Se puede cancelar por el viento", 1),
+                    ("Ciudad subterránea de Derinkuyu", 5, "10:00", (string?)null, 1)
+                });
+
+            var s_costarica = await ViajeAsync(trinity, "Costa Rica: volcanes y selva", new DateTime(2026, 2, 14), true, 2400f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Costa Rica", "La Fortuna", 4), ("Costa Rica", "Monteverde", 3) },
+                new[]
+                {
+                    ("Volcán Arenal", 1, "09:00", (string?)null, 0),
+                    ("Aguas termales", 2, "18:00", (string?)null, 0),
+                    ("Puentes colgantes", 5, "08:00", (string?)null, 1),
+                    ("Tour nocturno de fauna", 6, "19:00", (string?)"Linterna frontal", 1)
+                });
+
+            var s_munich = await ViajeAsync(trinity, "Viaje de trabajo a Múnich", new DateTime(2026, 10, 5), false, 650f,
+                TipoViaje.trabajo, EstadoViaje.finalizado,
+                new[] { ("Alemania", "Múnich", 3) },
+                new[]
+                {
+                    ("Reunión con el cliente", 1, "09:30", (string?)null, 0),
+                    ("Feria tecnológica", 2, "10:00", (string?)null, 0),
+                    ("Cena en la Hofbräuhaus", 2, "20:00", (string?)null, 0)
+                });
+
+            var s_tenerife = await ViajeAsync(trinity, "Tenerife: subir al Teide", new DateTime(2024, 12, 27), true, 520f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("España", "Tenerife", 4) },
+                new[]
+                {
+                    ("Subida al pico del Teide", 1, "08:00", (string?)"Pedir el permiso con meses de antelación", 0),
+                    ("Avistamiento de cetáceos", 2, "10:00", (string?)null, 0),
+                    ("Barranco de Masca", 3, "09:00", (string?)null, 0),
+                    ("Nochevieja en el Puerto de la Cruz", 4, "23:30", (string?)null, 0)
+                });
+
+            var s_cracovia = await ViajeAsync(trinity, "Cracovia en invierno", new DateTime(2023, 11, 24), true, 300f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Polonia", "Cracovia", 3) },
+                new[]
+                {
+                    ("Plaza del Mercado", 1, "11:00", (string?)null, 0),
+                    ("Auschwitz-Birkenau", 2, "08:00", (string?)"Reservar la visita guiada con antelación", 0),
+                    ("Minas de sal de Wieliczka", 3, "10:00", (string?)null, 0)
+                });
+
+            var s_canada = await ViajeAsync(trinity, "Montañas Rocosas de Canadá", new DateTime(2027, 7, 12), true, 3600f,
+                TipoViaje.ocio, EstadoViaje.planificado,
+                new[] { ("Canadá", "Vancouver", 3), ("Canadá", "Banff", 5) },
+                new[]
+                {
+                    ("Stanley Park en bici", 1, "10:00", (string?)null, 0),
+                    ("Lago Moraine", 4, "06:00", (string?)"Lanzadera reservada", 1),
+                    ("Icefields Parkway", 6, "09:00", (string?)null, 1),
+                    ("Canoa en el Lake Louise", 7, "11:00", (string?)null, 1)
+                });
+
+            // ===== alex =====
+            var s_londres_trabajo = await ViajeAsync(alex, "Reunión trimestral en Londres", new DateTime(2025, 9, 15), false, 900f,
+                TipoViaje.trabajo, EstadoViaje.finalizado,
+                new[] { ("Reino Unido", "Londres", 2) },
+                new[]
+                {
+                    ("Reunión con inversores", 1, "09:00", (string?)"Llevar la presentación impresa", 0),
+                    ("Cena de equipo en el Soho", 1, "20:30", (string?)null, 0),
+                    ("Visita a la oficina", 2, "10:00", (string?)null, 0)
+                });
+
+            var s_champions = await ViajeAsync(alex, "Final de la Champions en Múnich", new DateTime(2025, 5, 30), true, 1500f,
+                TipoViaje.otro, EstadoViaje.finalizado,
+                new[] { ("Alemania", "Múnich", 2) },
+                new[]
+                {
+                    ("Fan zone en Odeonsplatz", 1, "17:00", (string?)null, 0),
+                    ("La final en el estadio", 2, "21:00", (string?)"Entrada en el móvil", 0)
+                });
+
+            var s_mexico = await ViajeAsync(alex, "Navidad en Cancún y Tulum", new DateTime(2024, 12, 26), true, 3800f,
+                TipoViaje.familiar, EstadoViaje.finalizado,
+                new[] { ("México", "Cancún", 5), ("México", "Tulum", 3) },
+                new[]
+                {
+                    ("Chichén Itzá", 2, "08:00", (string?)null, 0),
+                    ("Isla Mujeres", 3, "10:00", (string?)null, 0),
+                    ("Cenote Dos Ojos", 6, "11:00", (string?)"Llevar gafas de buceo", 1),
+                    ("Ruinas de Tulum", 7, "08:00", (string?)null, 1)
+                });
+
+            var s_toronto = await ViajeAsync(alex, "Visita a la sede de Toronto", new DateTime(2026, 3, 9), false, 1700f,
+                TipoViaje.trabajo, EstadoViaje.finalizado,
+                new[] { ("Canadá", "Toronto", 4) },
+                new[]
+                {
+                    ("Bienvenida del equipo", 1, "09:00", (string?)null, 0),
+                    ("Cataratas del Niágara", 3, "10:00", (string?)"Tarde libre", 0),
+                    ("Partido de los Raptors", 3, "19:30", (string?)null, 0)
+                });
+
+            var s_f1 = await ViajeAsync(alex, "Fórmula 1 en Barcelona", new DateTime(2023, 6, 2), true, 600f,
+                TipoViaje.otro, EstadoViaje.finalizado,
+                new[] { ("España", "Barcelona", 3) },
+                new[]
+                {
+                    ("Entrenamientos libres", 1, "11:00", (string?)null, 0),
+                    ("Clasificación", 2, "16:00", (string?)null, 0),
+                    ("Carrera", 3, "15:00", (string?)"Ir en tren, el aparcamiento es un caos", 0)
+                });
+
+            var s_zermatt = await ViajeAsync(alex, "Esquí en los Alpes suizos", new DateTime(2024, 2, 10), true, 2100f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Suiza", "Zúrich", 1), ("Suiza", "Zermatt", 4) },
+                new[]
+                {
+                    ("Primer día de pistas", 2, "09:00", (string?)null, 1),
+                    ("Matterhorn Glacier Paradise", 3, "10:00", (string?)null, 1),
+                    ("Cena de fondue", 3, "20:00", (string?)null, 1),
+                    ("Fuera de pista con guía", 4, "09:00", (string?)null, 1)
+                });
+
+            var s_sudafrica = await ViajeAsync(alex, "Ciudad del Cabo", new DateTime(2025, 11, 8), true, 2900f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Sudáfrica", "Ciudad del Cabo", 6) },
+                new[]
+                {
+                    ("Montaña de la Mesa", 1, "08:00", (string?)null, 0),
+                    ("Pingüinos de Boulders Beach", 2, "11:00", (string?)null, 0),
+                    ("Ruta de los vinos", 3, "10:00", (string?)null, 0),
+                    ("Cabo de Buena Esperanza", 4, "09:00", (string?)null, 0),
+                    ("Inmersión con tiburones", 5, "07:00", (string?)"No apto si te mareas", 0)
+                });
+
+            var s_malaga = await ViajeAsync(alex, "Puente en Málaga con los primos", new DateTime(2026, 10, 9), false, 500f,
+                TipoViaje.familiar, EstadoViaje.finalizado,
+                new[] { ("España", "Málaga", 3) },
+                new[]
+                {
+                    ("Caminito del Rey", 1, "09:00", (string?)"Casco incluido", 0),
+                    ("Espetos en Pedregalejo", 1, "21:00", (string?)null, 0),
+                    ("Museo Picasso", 2, "11:00", (string?)null, 0)
+                });
+
+            var s_tokio = await ViajeAsync(alex, "Feria de robótica en Tokio", new DateTime(2025, 4, 7), true, 2800f,
+                TipoViaje.trabajo, EstadoViaje.finalizado,
+                new[] { ("Japón", "Tokio", 6) },
+                new[]
+                {
+                    ("Feria de robótica", 1, "09:00", (string?)null, 0),
+                    ("Reuniones con proveedores", 2, "10:00", (string?)null, 0),
+                    ("Akihabara", 3, "19:00", (string?)null, 0),
+                    ("Mercado de Tsukiji", 5, "07:00", (string?)null, 0),
+                    ("Monte Fuji desde Hakone", 6, "08:00", (string?)null, 0)
+                });
+
+            var s_chicago = await ViajeAsync(alex, "Conferencias en Chicago y Boston", new DateTime(2027, 5, 17), false, 2400f,
+                TipoViaje.trabajo, EstadoViaje.planificado,
+                new[] { ("Estados Unidos", "Chicago", 3), ("Estados Unidos", "Boston", 2) },
+                new[]
+                {
+                    ("Conferencia en McCormick Place", 1, "09:00", (string?)null, 0),
+                    ("Tour de arquitectura en barco", 2, "18:00", (string?)null, 0),
+                    ("Visita al MIT", 4, "11:00", (string?)null, 1)
+                });
+
+            var s_cuba = await ViajeAsync(alex, "Cuba con los amigos", new DateTime(2023, 8, 5), true, 1400f,
+                TipoViaje.ocio, EstadoViaje.finalizado,
+                new[] { ("Cuba", "La Habana", 5) },
+                new[]
+                {
+                    ("Paseo en coche clásico", 1, "17:00", (string?)null, 0),
+                    ("Malecón al atardecer", 1, "20:00", (string?)null, 0),
+                    ("Valle de Viñales", 3, "08:00", (string?)null, 0),
+                    ("Día de playa en Varadero", 4, "10:00", (string?)null, 0)
+                });
+
+            var s_estrasburgo = await ViajeAsync(alex, "Mercados navideños de Estrasburgo", DateTime.Today.AddDays(-1), true, 700f,
+                TipoViaje.familiar, EstadoViaje.enCurso,
+                new[] { ("Francia", "Estrasburgo", 4) },
+                new[]
+                {
+                    ("Mercado de Navidad", 1, "18:00", (string?)null, 0),
+                    ("Catedral de Estrasburgo", 2, "11:00", (string?)null, 0),
+                    ("La Petite France", 3, "12:00", (string?)null, 0),
+                    ("Crucero por el Ill", 4, "16:00", (string?)null, 0)
+                });
+
+            var s_australia = await ViajeAsync(alex, "Australia: Sídney y Melbourne", new DateTime(2027, 10, 14), true, 6000f,
+                TipoViaje.ocio, EstadoViaje.planificado,
+                new[] { ("Australia", "Sídney", 5), ("Australia", "Melbourne", 4) },
+                new[]
+                {
+                    ("Ópera de Sídney", 1, "19:00", (string?)null, 0),
+                    ("Paseo de Bondi a Coogee", 2, "09:00", (string?)null, 0),
+                    ("Blue Mountains", 4, "08:00", (string?)null, 0),
+                    ("Great Ocean Road", 7, "08:00", (string?)"Coche de alquiler reservado", 1)
+                });
+
+            Ensure((await viajeService.LeerTodosViajesAsync()).Count >= 68, "Seed: 68 viajes creados (17 por usuario).");
+
+            // ---------- 11. Más reseñas (buenas, regulares y malas; solo en viajes públicos de otros) ----------
+            await ResenaAsync(juana, s_granada.Viaje, 5, "La Alhambra al atardecer desde San Nicolás no tiene precio.", new DateTime(2025, 12, 12));
+            await ResenaAsync(alex, s_granada.Viaje, 4, "Muy buen plan, aunque yo dormiría en el Albaicín.", new DateTime(2025, 12, 18));
+            await ResenaAsync(trinity, s_bruselas.Viaje, 3, "Brujas es preciosa, pero Bruselas se ve en una mañana.", new DateTime(2024, 3, 19));
+            await ResenaAsync(alex, s_bruselas.Viaje, 2, "Demasiado caro para lo que es, y llovió los cuatro días.", new DateTime(2024, 3, 24));
+            await ResenaAsync(juana, s_viena.Viaje, 5, "Los mercadillos de Navidad son de cuento. ¡Qué ganas de ir!", new DateTime(2024, 12, 17));
+            await ResenaAsync(trinity, s_viena.Viaje, 4, "Buen itinerario, aunque Salzburgo se merece un día más.", new DateTime(2024, 12, 26));
+            await ResenaAsync(juana, s_amalfi.Viaje, 5, "El Sendero de los Dioses es lo mejor que he hecho en Italia.", new DateTime(2025, 6, 28));
+            await ResenaAsync(trinity, s_amalfi.Viaje, 3, "Precioso, pero muy masificado y carísimo en junio.", new DateTime(2025, 7, 4));
+            await ResenaAsync(alex, s_amalfi.Viaje, 4, "La pizza en Nápoles ya justifica el viaje.", new DateTime(2025, 7, 15));
+            await ResenaAsync(juana, s_budapest.Viaje, 4, "Budapest de noche es espectacular. Buen precio.", new DateTime(2023, 10, 24));
+            await ResenaAsync(alex, s_budapest.Viaje, 5, "Los bares en ruinas son una pasada, gran recomendación.", new DateTime(2023, 10, 30));
+            await ResenaAsync(trinity, s_edimburgo.Viaje, 5, "Skye es otro mundo. Ruta muy bien pensada.", new DateTime(2024, 8, 13));
+            await ResenaAsync(juana, s_edimburgo.Viaje, 4, "Me encantó, aunque en agosto Edimburgo está a reventar.", new DateTime(2024, 8, 19));
+            await ResenaAsync(alex, s_edimburgo.Viaje, 2, "No vimos a Nessie y el tiempo fue horrible.", new DateTime(2024, 8, 24));
+            await ResenaAsync(juana, s_rioja.Viaje, 5, "Plan perfecto de fin de semana. La calle Laurel, imprescindible.", new DateTime(2026, 10, 20));
+            await ResenaAsync(trinity, s_copenhague.Viaje, 4, "La ciudad es ideal para ir en bici, aunque muy cara.", new DateTime(2026, 6, 6));
+            await ResenaAsync(alex, s_copenhague.Viaje, 3, "Bonita, pero el presupuesto se queda corto.", new DateTime(2026, 6, 9));
+            await ResenaAsync(aitana, s_vietnam.Viaje, 5, "Ruta perfecta de norte a sur. Hoi An me robó el corazón.", new DateTime(2024, 7, 20));
+            await ResenaAsync(trinity, s_vietnam.Viaje, 4, "Buen ritmo; Ha Long está algo masificada.", new DateTime(2024, 7, 28));
+            await ResenaAsync(alex, s_vietnam.Viaje, 3, "Demasiadas horas de autobús para mi gusto.", new DateTime(2024, 8, 5));
+            await ResenaAsync(aitana, s_bali.Viaje, 4, "El amanecer en el Batur merece el madrugón.", new DateTime(2025, 8, 27));
+            await ResenaAsync(trinity, s_bali.Viaje, 2, "Mucho tráfico y mucho turismo, esperaba algo más tranquilo.", new DateTime(2025, 9, 7));
+            await ResenaAsync(alex, s_bali.Viaje, 5, "Surf, templos y comida increíble. 10/10.", new DateTime(2025, 9, 14));
+            await ResenaAsync(aitana, s_camino.Viaje, 5, "Qué bonita experiencia. El año que viene me apunto.", new DateTime(2024, 5, 12));
+            await ResenaAsync(alex, s_camino.Viaje, 4, "Etapas bien medidas, aunque los albergues se llenan.", new DateTime(2024, 5, 20));
+            await ResenaAsync(aitana, s_seul.Viaje, 4, "La visita a la DMZ impresiona mucho.", new DateTime(2023, 11, 17));
+            await ResenaAsync(trinity, s_seul.Viaje, 5, "Seúl es una ciudad que no duerme. ¡Gran viaje!", new DateTime(2023, 11, 23));
+            await ResenaAsync(aitana, s_peru.Viaje, 5, "Machu Picchu cumple todas las expectativas.", new DateTime(2026, 5, 18));
+            await ResenaAsync(trinity, s_peru.Viaje, 5, "La Montaña de Colores es de otro planeta.", new DateTime(2026, 5, 22));
+            await ResenaAsync(alex, s_peru.Viaje, 3, "El mal de altura me arruinó dos días; aclimatarse bien.", new DateTime(2026, 6, 3));
+            await ResenaAsync(trinity, s_pirineo.Viaje, 5, "El rafting en el Gállego es muy divertido.", new DateTime(2023, 7, 20));
+            await ResenaAsync(aitana, s_pirineo.Viaje, 4, "Ordesa es una maravilla, pero id con buen calzado.", new DateTime(2023, 7, 26));
+            await ResenaAsync(aitana, s_dubai.Viaje, 2, "Todo muy artificial, no es mi tipo de viaje.", new DateTime(2025, 2, 28));
+            await ResenaAsync(alex, s_dubai.Viaje, 4, "Para una escala de tres días está genial.", new DateTime(2025, 3, 6));
+            await ResenaAsync(trinity, s_dubai.Viaje, 1, "Carísimo y con un calor insoportable. No repetiría.", new DateTime(2025, 3, 15));
+            await ResenaAsync(aitana, s_feria.Viaje, 5, "¡Qué ambiente! La próxima vez voy con vosotras.", new DateTime(2026, 4, 27));
+            await ResenaAsync(alex, s_feria.Viaje, 3, "Divertida, pero sin caseta propia es complicado.", new DateTime(2026, 5, 2));
+            await ResenaAsync(alex, s_parques.Viaje, 5, "El Gran Cañón al amanecer es una locura.", new DateTime(2024, 9, 16));
+            await ResenaAsync(aitana, s_parques.Viaje, 4, "Ruta épica, aunque con muchísimos kilómetros de coche.", new DateTime(2024, 9, 24));
+            await ResenaAsync(juana, s_parques.Viaje, 3, "Las Vegas sobra, me hubiera quedado más en Yosemite.", new DateTime(2024, 9, 29));
+            await ResenaAsync(aitana, s_laponia.Viaje, 5, "Dormir en un iglú de cristal está en mi lista.", new DateTime(2023, 1, 30));
+            await ResenaAsync(juana, s_laponia.Viaje, 4, "Precioso, pero llevad mucha ropa térmica.", new DateTime(2023, 2, 6));
+            await ResenaAsync(alex, s_laponia.Viaje, 2, "No vimos ni una aurora en siete días. Mala suerte.", new DateTime(2023, 2, 15));
+            await ResenaAsync(juana, s_kenia.Viaje, 5, "Qué experiencia tan bonita y necesaria.", new DateTime(2024, 7, 22));
+            await ResenaAsync(aitana, s_kenia.Viaje, 5, "Os admiro mucho. El safari, la guinda.", new DateTime(2024, 8, 1));
+            await ResenaAsync(alex, s_primavera.Viaje, 4, "Cartel brutal, aunque las colas de la barra eran eternas.", new DateTime(2025, 6, 11));
+            await ResenaAsync(juana, s_primavera.Viaje, 2, "Demasiada gente y los precios de la comida, un abuso.", new DateTime(2025, 6, 15));
+            await ResenaAsync(aitana, s_dolomitas.Viaje, 5, "Los paisajes más bonitos de los Alpes.", new DateTime(2025, 9, 1));
+            await ResenaAsync(alex, s_dolomitas.Viaje, 4, "La vía ferrata es exigente pero vale la pena.", new DateTime(2025, 9, 9));
+            await ResenaAsync(aitana, s_patagonia.Viaje, 5, "El Perito Moreno es impresionante. Qué valiente viajando sola.", new DateTime(2026, 1, 28));
+            await ResenaAsync(juana, s_patagonia.Viaje, 4, "Ruta espectacular, aunque los vuelos internos son caros.", new DateTime(2026, 2, 4));
+            await ResenaAsync(alex, s_patagonia.Viaje, 5, "Caminar sobre el glaciar es inolvidable.", new DateTime(2026, 2, 18));
+            await ResenaAsync(aitana, s_estambul.Viaje, 4, "El globo en Capadocia es mágico.", new DateTime(2023, 4, 26));
+            await ResenaAsync(juana, s_estambul.Viaje, 3, "Estambul me encantó, pero Capadocia muy turística.", new DateTime(2023, 5, 2));
+            await ResenaAsync(alex, s_estambul.Viaje, 1, "Nos cancelaron el globo dos días seguidos y no nos devolvieron nada.", new DateTime(2023, 5, 8));
+            await ResenaAsync(juana, s_costarica.Viaje, 5, "Pura vida. Los puentes colgantes, una maravilla.", new DateTime(2026, 2, 28));
+            await ResenaAsync(alex, s_costarica.Viaje, 3, "Llovió casi todos los días, pero la naturaleza compensa.", new DateTime(2026, 3, 8));
+            await ResenaAsync(alex, s_tenerife.Viaje, 4, "Subir al Teide es imprescindible.", new DateTime(2025, 1, 5));
+            await ResenaAsync(aitana, s_tenerife.Viaje, 3, "Bien, pero el permiso para el pico es casi imposible.", new DateTime(2025, 1, 11));
+            await ResenaAsync(juana, s_cracovia.Viaje, 4, "Cracovia es preciosa en invierno; Auschwitz, muy duro.", new DateTime(2023, 12, 5));
+            await ResenaAsync(aitana, s_cracovia.Viaje, 5, "Viaje muy completo y muy barato.", new DateTime(2023, 12, 10));
+            await ResenaAsync(juana, s_champions.Viaje, 4, "¡Qué ambientazo! Envidia sana.", new DateTime(2025, 6, 3));
+            await ResenaAsync(trinity, s_champions.Viaje, 2, "Mucho dinero para ver solo un partido.", new DateTime(2025, 6, 7));
+            await ResenaAsync(aitana, s_mexico.Viaje, 5, "Los cenotes son increíbles. Viaje familiar perfecto.", new DateTime(2025, 1, 13));
+            await ResenaAsync(juana, s_mexico.Viaje, 4, "Chichén Itzá muy bien, pero llevad repelente.", new DateTime(2025, 1, 20));
+            await ResenaAsync(trinity, s_mexico.Viaje, 3, "Cancún es demasiado turístico, Tulum mucho mejor.", new DateTime(2025, 1, 28));
+            await ResenaAsync(juana, s_f1.Viaje, 3, "La carrera bien, pero llegar al circuito es un caos.", new DateTime(2023, 6, 9));
+            await ResenaAsync(trinity, s_f1.Viaje, 4, "El ambiente del Gran Premio es otra cosa.", new DateTime(2023, 6, 14));
+            await ResenaAsync(aitana, s_zermatt.Viaje, 4, "Las vistas del Cervino desde las pistas, una pasada.", new DateTime(2024, 2, 21));
+            await ResenaAsync(trinity, s_zermatt.Viaje, 2, "Precioso, pero los precios de Suiza son una locura.", new DateTime(2024, 2, 28));
+            await ResenaAsync(juana, s_zermatt.Viaje, 5, "La mejor nieve en la que he esquiado.", new DateTime(2024, 3, 7));
+            await ResenaAsync(aitana, s_sudafrica.Viaje, 5, "Los pingüinos de Boulders me han enamorado.", new DateTime(2025, 11, 18));
+            await ResenaAsync(trinity, s_sudafrica.Viaje, 5, "Ciudad del Cabo tiene de todo: mar, montaña y vino.", new DateTime(2025, 11, 23));
+            await ResenaAsync(juana, s_sudafrica.Viaje, 4, "Precioso, aunque hay que tener cuidado con la seguridad.", new DateTime(2025, 11, 29));
+            await ResenaAsync(trinity, s_tokio.Viaje, 4, "Buena mezcla de trabajo y turismo.", new DateTime(2025, 4, 18));
+            await ResenaAsync(juana, s_tokio.Viaje, 5, "Tsukiji a las 7 de la mañana, ¡qué buen consejo!", new DateTime(2025, 4, 25));
+            await ResenaAsync(aitana, s_cuba.Viaje, 4, "La Habana tiene un encanto especial.", new DateTime(2023, 8, 18));
+            await ResenaAsync(trinity, s_cuba.Viaje, 2, "Muchos problemas con el dinero y el transporte.", new DateTime(2023, 8, 24));
+            await ResenaAsync(juana, s_cuba.Viaje, 5, "Viñales es precioso. ¡Qué buen grupo de amigos!", new DateTime(2023, 8, 30));
+            await ResenaAsync(alex, noruega.Viaje, 3, "Muy bonito, pero llovió muchísimo y todo es carísimo.", new DateTime(2026, 9, 6));
+            await ResenaAsync(trinity, japon.Viaje, 5, "Japón en primavera es un sueño. Gran itinerario.", new DateTime(2026, 4, 29));
+            await ResenaAsync(alex, marruecos.Viaje, 2, "Demasiados regateos y algún que otro timo.", new DateTime(2025, 11, 6));
+            await ResenaAsync(aitana, francia.Viaje, 4, "Lyon es una joya poco conocida.", new DateTime(2025, 7, 28));
+            await ResenaAsync(juana, islandia.Viaje, 4, "¡Cuidado con el viento en la autocaravana!", DateTime.Today.AddDays(-1));
+
+            // ---------- 12. Más compartidos y contactos ----------
+            await viajeService.CompartirItinerarioAsync(s_sevilla.Viaje.Id, juana.Id);
+            await viajeService.CompartirItinerarioAsync(s_irlanda.Viaje.Id, aitana.Id);
+            await viajeService.CompartirItinerarioAsync(s_asturias.Viaje.Id, juana.Id);
+            await viajeService.CompartirItinerarioAsync(s_chicago.Viaje.Id, trinity.Id);
+            await viajeService.CompartirItinerarioAsync(s_menorca.Viaje.Id, trinity.Id);
+            await CompartirCarpetaAsync(s_patagonia.Carpeta, aitana);
+            await CompartirCarpetaAsync(s_vietnam.Carpeta, trinity);
+            await CompartirCarpetaAsync(s_mexico.Carpeta, juana);
+            await CompartirCarpetaAsync(s_edimburgo.Carpeta, trinity);
+            await clienteService.AgregarContactoAsync(aitana.Id, trinity.Id, "Trini");
+            await clienteService.AgregarContactoAsync(aitana.Id, alex.Id, "Alex de clase");
+            await clienteService.AgregarContactoAsync(trinity.Id, aitana.Id, "Aitana (Scrum Master)");
+            await clienteService.AgregarContactoAsync(trinity.Id, juana.Id, "Juana compi de piso");
+            await clienteService.AgregarContactoAsync(trinity.Id, alex.Id, "Hermanito");
+            await clienteService.AgregarContactoAsync(alex.Id, aitana.Id, "Aitana");
+            await clienteService.AgregarContactoAsync(alex.Id, juana.Id, "Juana viajera");
+
+            // ---------- 13. Más checklists ----------
+            await ChecklistAsync(aitana, "Mochila para Tailandia",
+                ("Pasaporte con 6 meses de validez", true), ("Vacunas al día", false), ("Repelente de mosquitos", false), ("Ropa que tape hombros y rodillas", false), ("Seguro de viaje", true));
+            await ChecklistAsync(aitana, "Croacia en verano",
+                ("Escarpines para las calas", false), ("Reservar ferry a Hvar", false), ("Crema solar", false));
+            await ChecklistAsync(juana, "Safari en Tanzania",
+                ("Vacuna de la fiebre amarilla", true), ("Visado online", false), ("Prismáticos", false), ("Ropa de colores neutros", false));
+            await ChecklistAsync(juana, "Irlanda",
+                ("Chubasquero", true), ("Adaptador de enchufe tipo G", false), ("Reservar coche de alquiler", false));
+            await ChecklistAsync(trinity, "Nueva Zelanda",
+                ("Permiso de conducir internacional", false), ("Reservar la autocaravana", true), ("Declarar la comida en la aduana", false), ("Botas de trekking", true));
+            await ChecklistAsync(trinity, "Rocosas de Canadá",
+                ("eTA de Canadá", true), ("Spray antiosos", false), ("Pase de parques nacionales", false));
+            await ChecklistAsync(alex, "Australia",
+                ("Visado ETA", false), ("Reservar coche para la Great Ocean Road", false), ("Bañador y gafas de sol", true));
+            await ChecklistAsync(alex, "Viaje a Chicago y Boston",
+                ("ESTA aprobado", true), ("Presentación de la conferencia", false), ("Tarjetas de visita", false));
+
+            // ---------- 14. Más recordatorios ----------
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Comprar los vuelos a Bangkok", "Hay ofertas en enero", hoy.AddDays(20), hoy.AddDays(20).AddHours(10), TipoAviso.notificacion, false, aitana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Pedir cita para las vacunas", "Centro de vacunación internacional", hoy.AddDays(5), hoy.AddDays(5).AddHours(9), TipoAviso.alarma, false, aitana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Pagar la reserva del hotel en Split", string.Empty, hoy.AddDays(-3), hoy.AddDays(-3).AddHours(12), TipoAviso.notificacion, true, aitana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Solicitar el visado de Tanzania", "Se tramita online", hoy.AddDays(30), hoy.AddDays(30).AddHours(11), TipoAviso.notificacion, false, juana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Reservar coche en Dublín", string.Empty, hoy.AddDays(10), hoy.AddDays(10).AddHours(18), TipoAviso.notificacion, false, juana.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Reservar la autocaravana en Auckland", "Antes de que suban los precios", hoy.AddDays(15), hoy.AddDays(15).AddHours(10), TipoAviso.alarma, false, trinity.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Solicitar la eTA de Canadá", string.Empty, hoy.AddDays(-10), hoy.AddDays(-10).AddHours(9), TipoAviso.notificacion, true, trinity.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Comprar entradas de la Ópera de Sídney", string.Empty, hoy.AddDays(40), hoy.AddDays(40).AddHours(20), TipoAviso.notificacion, false, alex.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Inscribirse en la conferencia de Chicago", "Precio reducido hasta final de mes", hoy.AddDays(12), hoy.AddDays(12).AddHours(9), TipoAviso.alarma, false, alex.Id);
+            await recordatorioService.CrearRecordatorioDeClienteAsync("Recoger el coche de alquiler en Estrasburgo", string.Empty, hoy.AddDays(0), hoy.AddDays(0).AddHours(10), TipoAviso.alarma, false, alex.Id);
+
             // ---------- 8. Fotos de las carpetas (y portada) ----------
             // Igual que en la web: se sube una foto a la carpeta del viaje y con ella se genera el collage,
             // que es la portada. Las fotos están en DSM_Odyss.Web/App_Data/uploads (seed-*.jpg).
@@ -547,6 +1274,61 @@ public static class SeedData
             await PortadaAsync(nuevaYork, "nueva-york");
             await PortadaAsync(amsterdam, "amsterdam");
 
+            // Portadas de los viajes nuevos (seed-<clave>.jpg)
+            await PortadaAsync(s_granada, "granada");
+            await PortadaAsync(s_bruselas, "bruselas");
+            await PortadaAsync(s_oporto, "oporto");
+            await PortadaAsync(s_viena, "viena");
+            await PortadaAsync(s_amalfi, "amalfi");
+            await PortadaAsync(s_budapest, "budapest");
+            await PortadaAsync(s_sevilla, "sevilla");
+            await PortadaAsync(s_edimburgo, "edimburgo");
+            await PortadaAsync(s_rioja, "rioja");
+            await PortadaAsync(s_copenhague, "copenhague");
+            await PortadaAsync(s_croacia, "croacia");
+            await PortadaAsync(s_bolonia, "bolonia");
+            await PortadaAsync(s_tailandia, "tailandia");
+            await PortadaAsync(s_vietnam, "vietnam");
+            await PortadaAsync(s_bali, "bali");
+            await PortadaAsync(s_camino, "camino");
+            await PortadaAsync(s_menorca, "menorca");
+            await PortadaAsync(s_seul, "seul");
+            await PortadaAsync(s_peru, "peru");
+            await PortadaAsync(s_pirineo, "pirineo");
+            await PortadaAsync(s_cuenca, "cuenca");
+            await PortadaAsync(s_dubai, "dubai");
+            await PortadaAsync(s_singapur, "singapur");
+            await PortadaAsync(s_irlanda, "irlanda");
+            await PortadaAsync(s_feria, "feria");
+            await PortadaAsync(s_tanzania, "tanzania");
+            await PortadaAsync(s_parques, "parques");
+            await PortadaAsync(s_laponia, "laponia");
+            await PortadaAsync(s_kenia, "kenia");
+            await PortadaAsync(s_primavera, "primavera");
+            await PortadaAsync(s_dolomitas, "dolomitas");
+            await PortadaAsync(s_patagonia, "patagonia");
+            await PortadaAsync(s_asturias, "asturias");
+            await PortadaAsync(s_nzelanda, "nzelanda");
+            await PortadaAsync(s_estambul, "estambul");
+            await PortadaAsync(s_costarica, "costarica");
+            await PortadaAsync(s_munich, "munich");
+            await PortadaAsync(s_tenerife, "tenerife");
+            await PortadaAsync(s_cracovia, "cracovia");
+            await PortadaAsync(s_canada, "canada");
+            await PortadaAsync(s_londres_trabajo, "londres_trabajo");
+            await PortadaAsync(s_champions, "champions");
+            await PortadaAsync(s_mexico, "mexico");
+            await PortadaAsync(s_toronto, "toronto");
+            await PortadaAsync(s_f1, "f1");
+            await PortadaAsync(s_zermatt, "zermatt");
+            await PortadaAsync(s_sudafrica, "sudafrica");
+            await PortadaAsync(s_malaga, "malaga");
+            await PortadaAsync(s_tokio, "tokio");
+            await PortadaAsync(s_chicago, "chicago");
+            await PortadaAsync(s_cuba, "cuba");
+            await PortadaAsync(s_estrasburgo, "estrasburgo");
+            await PortadaAsync(s_australia, "australia");
+
             // ---------- 9. Fotos de perfil ----------
             // Operación custom cambiarFotoPerfil: el cliente guarda solo el nombre del archivo (App_Data/uploads).
             async Task FotoPerfilAsync(Cliente cliente)
@@ -565,7 +1347,7 @@ public static class SeedData
             await FotoPerfilAsync(trinity);
             await FotoPerfilAsync(alex);
 
-            Console.WriteLine("Datos de inicio creados. Usuarios: aitana, juana, trinity, alex (contraseña Odyss1234!).");
+            Console.WriteLine("Datos de inicio creados. Clientes: aitana, juana, trinity, alex. Administrador: admin. Contraseña de todos: Odyss1234!");
             /*PROTECTED REGION END*/
         }
         catch (Exception ex)

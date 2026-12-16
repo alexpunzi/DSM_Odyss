@@ -27,7 +27,7 @@ public sealed partial class EstadisticasUseCase
                 ?? throw new ModelException("No client is associated with these statistics.");
             int anyo = estadisticas.Anyo ?? DateTime.UtcNow.Year;
             global::DSM_Odyss.Domain.Entities.Viaje[] viajes = propietario.Viajes
-                .Where(viaje => viaje.FechaInicio.Year == anyo)
+                .Where(viaje => viaje.FechaInicio.Year == anyo && viaje.FechaInicio.Date <= DateTime.Today)
                 .ToArray();
             global::DSM_Odyss.Domain.Entities.Destino[] destinos = viajes
                 .SelectMany(viaje => viaje.ParadasDestino)

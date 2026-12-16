@@ -1,0 +1,40 @@
+@model DSM_Odyss.Web.ViewModels.LoginViewModel
+@* Inicio de sesión del rol Administrador (clase Administrador <User>). *@
+@{
+    ViewData["Title"] = "Acceso de administración";
+}
+
+<div class="row justify-content-center">
+    <div class="col-sm-10 col-md-7 col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <span class="badge rounded-pill text-bg-dark mb-3"><i class="bi bi-shield-lock me-1"></i>Administración</span>
+                    <h1 class="h3 mb-2">Acceso de administración</h1>
+                    <p class="text-body-secondary mb-0">Solo para el equipo de Odyss</p>
+                </div>
+                <form asp-controller="Administracion" asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                    <input asp-for="ReturnUrl" type="hidden" />
+                    <div class="mb-3">
+                        <label asp-for="User" class="form-label fw-semibold"></label>
+                        <input asp-for="User" class="form-control form-control-lg" autocomplete="username" placeholder="admin o admin@odyss.es" />
+                        <span asp-validation-for="User" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <input asp-for="Password" class="form-control form-control-lg" autocomplete="current-password" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-dark btn-lg w-100 rounded-pill">Entrar como administrador</button>
+                </form>
+                <p class="mt-3 mb-0 small"><a asp-controller="Account" asp-action="Login"><i class="bi bi-arrow-left me-1"></i>Volver al inicio de sesión de usuarios</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,88 @@
+@model DSM_Odyss.Web.ViewModels.AdminViajesViewModel
+@{
+    ViewData["Title"] = "Moderar viajes públicos";
+    ViewData["AdminActiva"] = "viajes";
+}
+
+<div class="py-2">
+    <partial name="_AdminNav" />
+
+    <form asp-action="Viajes" method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-8 col-md-6">
+            <label for="q" class="form-label small fw-semibold mb-1">Buscar</label>
+            <input id="q" name="q" value="@Model.Busqueda" class="form-control" placeholder="Título, autor o destino" />
+        </div>
+        <div class="col-4 col-md-3 d-grid">
+            <button type="submit" class="btn btn-primary rounded-pill"><i class="bi bi-search me-1"></i>Buscar</button>
+        </div>
+    </form>
+
+    <p class="small text-muted">@Model.Viajes.Count viajes públicos. "Ocultar" lo pasa a privado: su autor lo sigue teniendo, pero ya no lo ve nadie más.</p>
+
+    @if (Model.Viajes.Any())
+    {
+        <div class="card p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Viaje</th>
+                            <th scope="col">Autor</th>
+                            <th scope="col">Fechas</th>
+                            <th scope="col">Tipo</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col" class="text-center">Reseñas</th>
+                            <th scope="col" class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in Model.Viajes)
+                        {
+                            <tr>
+                                <td style="min-width: 200px;">
+                                    <div class="fw-semibold">@v.Titulo</div>
+                                    <div class="small text-muted">@v.Destinos</div>
+                                </td>
+                                <td class="text-nowrap">@v.Autor</td>
+                                <td class="text-nowrap small">@v.FechaInicio.ToString("dd/MM/yyyy") – @v.FechaFin.ToString("dd/MM/yyyy")</td>
+                                <td>@v.Tipo</td>
+                                <td class="text-nowrap">@v.Estado</td>
+                                <td class="text-center text-nowrap">
+                                    @v.Resenas
+                                    @if (v.PuntuacionMedia is double media)
+                                    {
+                                        <span class="small text-muted">(@media.ToString("0.0")★)</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <form asp-action="OcultarViaje" method="post" class="d-inline m-0"
+                                          onsubmit="return confirm('¿Pasar este viaje a privado?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@v.Id" />
+                                        <input type="hidden" name="q" value="@Model.Busqueda" />
+                                        <button type="submit" class="btn btn-outline-dark btn-sm rounded-pill" title="Ocultar (hacer privado)">
+                                            <i class="bi bi-eye-slash"></i><span class="ms-1 d-none d-xl-inline">Ocultar</span>
+                                        </button>
+                                    </form>
+                                    <form asp-action="BorrarViaje" method="post" class="d-inline m-0"
+                                          onsubmit="return confirm('¿Eliminar este viaje con sus fotos y reseñas? No se puede deshacer.');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@v.Id" />
+                                        <input type="hidden" name="q" value="@Model.Busqueda" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill" title="Eliminar viaje">
+                                            <i class="bi bi-trash"></i><span class="ms-1 d-none d-xl-inline">Eliminar</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="p-4 bg-light text-center"><p class="small text-muted mb-0">No hay viajes públicos que coincidan.</p></div>
+    }
+</div>

@@ -3,6 +3,7 @@
 public interface IUnitOfWork : IAsyncDisposable
 {
     IClienteRepository ClienteRepository { get; }
+    IAdministradorRepository AdministradorRepository { get; }
     IClienteContactoRepository ClienteContactoRepository { get; }
     IEstadisticasRepository EstadisticasRepository { get; }
     IViajeRepository ViajeRepository { get; }

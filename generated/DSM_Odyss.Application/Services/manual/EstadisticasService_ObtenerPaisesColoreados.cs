@@ -18,7 +18,9 @@ public sealed partial class EstadisticasService
             ?? throw new ModelException("Estadisticas not found.");
         Cliente propietario = await ObtenerPropietarioAsync(estadisticas);
 
+        // Solo se colorean los países de viajes realizados (ya empezados).
         return propietario.Viajes
+            .Where(viaje => viaje.FechaInicio.Date <= DateTime.Today)
             .SelectMany(viaje => viaje.ParadasDestino)
             .Select(parada => parada.Destino.Pais.Trim())
             .Where(pais => !string.IsNullOrWhiteSpace(pais))

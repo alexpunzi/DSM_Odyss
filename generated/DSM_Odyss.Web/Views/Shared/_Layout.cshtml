@@ -20,6 +20,8 @@
         (Es("Cliente") && (string.IsNullOrEmpty(rutaId) || rutaId == User.Identity?.Name)) ||
         Es("Estadisticas") || (Es("Viaje") && accion == "Index") || (Es("Destino") && accion == "Index") ||
         (Es("Carpeta") && accion == "Index") || (Es("Resena") && accion == "Index"));
+    // Rol Administrador: ve solo su panel (no es un cliente: no tiene perfil ni viajes).
+    var esAdmin = User.IsInRole(HariaWebAuthentication.RolAdministrador);
     var clienteSesion = Context.Session.GetUser<ClienteViewModel>();
     var nombreMostrar = !string.IsNullOrWhiteSpace(clienteSesion?.User)
         ? $"@{clienteSesion.User}"
@@ -46,7 +48,7 @@
         <nav class="navbar navbar-expand-xl navbar-light border-bottom" aria-label="Navegación principal">
             <div class="container">
                 @* Marca / Logo *@
-                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" style="color: var(--odyss-ink);" asp-controller="Home" asp-action="Index">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" style="color: var(--odyss-ink);" asp-controller="@(esAdmin ? "Administracion" : "Home")" asp-action="Index">
                     <img src="~/img/odyss-logo.png" alt="" width="44" height="44" asp-append-version="true" />
                     <span>Odyss</span>
                 </a>
@@ -60,81 +62,114 @@
 
                 @* Contenido desplegable *@
                 <div class="collapse navbar-collapse" id="mainNavigation">
-
-                    @* Enlaces principales *@
-                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
-                        <li class="nav-item">
-                            <a class="nav-link @(activaInicio ? "active" : "")" aria-current="@(activaInicio ? "page" : null)" asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-house me-1"></i>Inicio
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(activaConsultas ? "active" : "")" aria-current="@(activaConsultas ? "page" : null)" asp-controller="Home" asp-action="Consultas">
-                                <i class="bi bi-funnel me-1"></i>Consultas
-                            </a>
-                        </li>
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
+                    @if (esAdmin)
+                    {
+                        @* Menú del administrador *@
+                        <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
                             <li class="nav-item">
-                                <a class="nav-link @(activaChecklists ? "active" : "")" aria-current="@(activaChecklists ? "page" : null)" asp-controller="Checklist" asp-action="Index">
-                                    <i class="bi bi-check2-square me-1"></i>Checklists
-                                </a>
+                                <a class="nav-link @(Es("Administracion") && accion == "Index" ? "active" : "")" asp-controller="Administracion" asp-action="Index"><i class="bi bi-speedometer2 me-1"></i>Panel</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link @(activaNotificaciones ? "active" : "")" aria-current="@(activaNotificaciones ? "page" : null)" asp-controller="Recordatorio" asp-action="Index">
-                                    <i class="bi bi-bell me-1"></i>Notificaciones
-                                </a>
+                                <a class="nav-link @(Es("Administracion") && accion == "Resenas" ? "active" : "")" asp-controller="Administracion" asp-action="Resenas"><i class="bi bi-chat-square-text me-1"></i>Reseñas</a>
                             </li>
-                        }
-                    </ul>
-
-                    @* Buscador de viajes integrado en el header *@
-                    <form asp-controller="Home" asp-action="Index" method="get" class="d-flex my-2 my-xl-0 me-xl-3" role="search">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white border-end-0 rounded-start-pill">
-                                <i class="bi bi-search" style="color: var(--odyss-ink);"></i>
-                            </span>
-                            <input type="text" name="q" value="@ViewData["BusquedaViajes"]"
-                                   class="form-control border-start-0 bg-white"
-                                   placeholder="Buscar viajes..." aria-label="Buscar viajes" />
-                            <button class="btn btn-outline-secondary border-start-0 rounded-end-pill" type="submit" title="Buscar">
-                                <i class="bi bi-arrow-right"></i>
-                            </button>
-                        </div>
-                    </form>
-
-                    @* Acciones de usuario a la derecha *@
-                    <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-2 mt-2 mt-xl-0">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <a asp-controller="Viaje" asp-action="Create"
-                               class="btn btn-crear-viaje btn-sm rounded-pill px-3 @(activaCrear ? "active" : "")" aria-current="@(activaCrear ? "page" : null)">
-                                <i class="bi bi-plus-lg me-1"></i>Crear viaje
-                            </a>
-
-                            <a asp-controller="Cliente" asp-action="Details" asp-route-id="@User.Identity?.Name"
-                               class="btn btn-outline-secondary btn-perfil btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1 @(activaPerfil ? "active" : "")" title="Mi perfil" aria-current="@(activaPerfil ? "page" : null)">
-                                @* Foto de perfil; si el usuario no tiene, la imagen falla y se muestra el icono *@
-                                <img src="@Url.Action("Foto", "Cliente", new { id = User.Identity?.Name })" alt=""
-                                     class="rounded-circle object-fit-cover" style="width: 20px; height: 20px;"
-                                     onerror="this.nextElementSibling.classList.remove('d-none'); this.remove();" />
-                                <i class="bi bi-person d-none"></i>@nombreMostrar
-                            </a>
-
+                            <li class="nav-item">
+                                <a class="nav-link @(Es("Administracion") && accion == "Usuarios" ? "active" : "")" asp-controller="Administracion" asp-action="Usuarios"><i class="bi bi-people me-1"></i>Usuarios</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(Es("Administracion") && accion == "Destinos" ? "active" : "")" asp-controller="Administracion" asp-action="Destinos"><i class="bi bi-geo-alt me-1"></i>Destinos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(Es("Administracion") && accion == "Viajes" ? "active" : "")" asp-controller="Administracion" asp-action="Viajes"><i class="bi bi-globe2 me-1"></i>Viajes públicos</a>
+                            </li>
+                        </ul>
+                        <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-2 mt-2 mt-xl-0">
+                            <span class="badge rounded-pill text-bg-dark px-3 py-2 align-self-start align-self-xl-center"><i class="bi bi-shield-lock me-1"></i>Administrador</span>
                             <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                                 <button type="submit" class="btn btn-cerrar-sesion btn-sm rounded-pill px-3 w-100" title="Cerrar sesión">
                                     <i class="bi bi-box-arrow-right"></i>
                                     <span class="d-xl-none ms-1">Cerrar sesión</span>
                                 </button>
                             </form>
-                        }
-                        else
-                        {
-                            <a class="btn btn-primary btn-sm rounded-pill px-3" asp-controller="Account" asp-action="Login">
-                                Iniciar sesión
-                            </a>
-                        }
-                    </div>
+                        </div>
+                    }
+                    else
+                    {
+
+                        @* Enlaces principales *@
+                        <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
+                            <li class="nav-item">
+                                <a class="nav-link @(activaInicio ? "active" : "")" aria-current="@(activaInicio ? "page" : null)" asp-controller="Home" asp-action="Index">
+                                    <i class="bi bi-house me-1"></i>Inicio
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(activaConsultas ? "active" : "")" aria-current="@(activaConsultas ? "page" : null)" asp-controller="Home" asp-action="Consultas">
+                                    <i class="bi bi-funnel me-1"></i>Consultas
+                                </a>
+                            </li>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(activaChecklists ? "active" : "")" aria-current="@(activaChecklists ? "page" : null)" asp-controller="Checklist" asp-action="Index">
+                                        <i class="bi bi-check2-square me-1"></i>Checklists
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @(activaNotificaciones ? "active" : "")" aria-current="@(activaNotificaciones ? "page" : null)" asp-controller="Recordatorio" asp-action="Index">
+                                        <i class="bi bi-bell me-1"></i>Notificaciones
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+
+                        @* Buscador de viajes integrado en el header *@
+                        <form asp-controller="Home" asp-action="Index" method="get" class="d-flex my-2 my-xl-0 me-xl-3" role="search">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white border-end-0 rounded-start-pill">
+                                    <i class="bi bi-search" style="color: var(--odyss-ink);"></i>
+                                </span>
+                                <input type="text" name="q" value="@ViewData["BusquedaViajes"]"
+                                       class="form-control border-start-0 bg-white"
+                                       placeholder="Buscar viajes..." aria-label="Buscar viajes" />
+                                <button class="btn btn-outline-secondary border-start-0 rounded-end-pill" type="submit" title="Buscar">
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
+                        </form>
+
+                        @* Acciones de usuario a la derecha *@
+                        <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-2 mt-2 mt-xl-0">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <a asp-controller="Viaje" asp-action="Create"
+                                   class="btn btn-crear-viaje btn-sm rounded-pill px-3 @(activaCrear ? "active" : "")" aria-current="@(activaCrear ? "page" : null)">
+                                    <i class="bi bi-plus-lg me-1"></i>Crear viaje
+                                </a>
+
+                                <a asp-controller="Cliente" asp-action="Details" asp-route-id="@User.Identity?.Name"
+                                   class="btn btn-outline-secondary btn-perfil btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1 @(activaPerfil ? "active" : "")" title="Mi perfil" aria-current="@(activaPerfil ? "page" : null)">
+                                    @* Foto de perfil; si el usuario no tiene, la imagen falla y se muestra el icono *@
+                                    <img src="@Url.Action("Foto", "Cliente", new { id = User.Identity?.Name })" alt=""
+                                         class="rounded-circle object-fit-cover" style="width: 20px; height: 20px;"
+                                         onerror="this.nextElementSibling.classList.remove('d-none'); this.remove();" />
+                                    <i class="bi bi-person d-none"></i>@nombreMostrar
+                                </a>
+
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                    <button type="submit" class="btn btn-cerrar-sesion btn-sm rounded-pill px-3 w-100" title="Cerrar sesión">
+                                        <i class="bi bi-box-arrow-right"></i>
+                                        <span class="d-xl-none ms-1">Cerrar sesión</span>
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a class="btn btn-primary btn-sm rounded-pill px-3" asp-controller="Account" asp-action="Login">
+                                    Iniciar sesión
+                                </a>
+                            }
+                        </div>
+                    }
                 </div>
             </div>
         </nav>
@@ -148,7 +183,13 @@
         @* En una sola fila también en el móvil: copyright a la izquierda y privacidad a la derecha *@
         <div class="container d-flex justify-content-between align-items-center gap-2 small">
             <span>&copy; @DateTime.Now.Year Odyss</span>
-            <a asp-controller="Home" asp-action="Privacy" style="color: var(--odyss-ink);">Privacidad</a>
+            <span class="d-flex gap-3">
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-controller="Administracion" asp-action="Login" style="color: var(--odyss-ink);">Administración</a>
+                }
+                <a asp-controller="Home" asp-action="Privacy" style="color: var(--odyss-ink);">Privacidad</a>
+            </span>
         </div>
     </footer>
 

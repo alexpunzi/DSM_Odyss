@@ -40,7 +40,7 @@ public partial class EstadisticasController
         await useCase.RecalcularEstadisticasAsync(p_oid);
 
         TempData["EstadisticasMensaje"] = "Estadísticas recalculadas con tus viajes actuales.";
-        return RedirectToAction(nameof(Index), new { anyo });
+        return RedirectToAction(nameof(Index), new { recap = anyo });
     /*PROTECTED REGION END*/
     }
 

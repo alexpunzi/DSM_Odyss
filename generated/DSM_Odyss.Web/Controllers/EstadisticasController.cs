@@ -40,17 +40,19 @@ public partial class EstadisticasController : Controller
     public async Task<IActionResult> Index()
     {
     /*PROTECTED REGION ID(EstadisticasController_Index_GET_body) ENABLED START*/
-        // La firma generada no recibe el año: llega por la URL (?anyo=2026).
-        int anyoObjetivo = int.TryParse(Request.Query["anyo"].ToString(), out var anyo) ? anyo : DateTime.Now.Year;
-        var (cliente, estadisticas, metricas) = await ObtenerOCrearEstadisticasClienteActualAsync(anyoObjetivo);
+        // La página resume todo lo realizado hasta hoy (sin selector de año).
+        // El Passport Recap es de un año: llega por la URL (?recap=2025); por defecto, el actual.
+        bool abrirRecap = int.TryParse(Request.Query["recap"].ToString(), out var anyoPedido);
+        int anyoRecap = abrirRecap && anyoPedido > 0 ? anyoPedido : DateTime.Now.Year;
+        var (cliente, estadisticas, metricas) = await ObtenerOCrearEstadisticasClienteActualAsync(anyoRecap);
 
         if (cliente is null || estadisticas is null || metricas is null)
         {
             return RedirectToAction("Login", "Account");
         }
 
-        // Recalcula automáticamente para que los datos estén siempre al día
-        await _estadisticasService.GenerarPassportRecapAsync(estadisticas.Id, anyoObjetivo);
+        // Recalcula y guarda el Passport Recap del año elegido para que esté siempre al día.
+        await _estadisticasService.GenerarPassportRecapAsync(estadisticas.Id, anyoRecap);
         estadisticas = await _estadisticasService.LeerEstadisticasOIDAsync(estadisticas.Id) ?? estadisticas;
         var paisesColoreados = await _estadisticasService.ObtenerPaisesColoreadosAsync(estadisticas.Id);
 
@@ -59,8 +61,16 @@ public partial class EstadisticasController : Controller
             paisesColoreados,
             metricas);
 
-        // Kilómetros recorridos del año (manual: Controllers/manual/EstadisticasController.Kilometros.cs)
-        viewModel.KilometrosRecorridos = await CalcularKilometrosDelAnyoAsync(anyoObjetivo);
+        // Kilómetros (manual: Controllers/manual/EstadisticasController.Kilometros.cs)
+        viewModel.KilometrosRecorridos = await CalcularKilometrosAsync();
+
+        var recap = await CalcularPassportRecapAsync(anyoRecap);
+        if (recap is not null)
+        {
+            EstadisticasAssembler.AplicarPassportRecap(viewModel, recap);
+            viewModel.RecapKilometros = await CalcularKilometrosAsync(anyoRecap);
+        }
+        viewModel.AbrirRecap = abrirRecap;
 
         if (TempData["PassportRecapMsg"] is string msg)
         {

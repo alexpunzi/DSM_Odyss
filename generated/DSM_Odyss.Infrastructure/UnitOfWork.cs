@@ -34,6 +34,7 @@ public sealed class UnitOfWork : IUnitOfWork, IAsyncDisposable
         PasswordHasher = passwordHasher ?? new HariaPasswordHasher();
         TokenGenerator = tokenGenerator ?? new HariaTokenGenerator();
         ClienteRepository = new ClienteRepository(session, _loggerFactory?.CreateLogger<ClienteRepository>());
+        AdministradorRepository = new AdministradorRepository(session, _loggerFactory?.CreateLogger<AdministradorRepository>());
         ClienteContactoRepository = new ClienteContactoRepository(session, _loggerFactory?.CreateLogger<ClienteContactoRepository>());
         EstadisticasRepository = new EstadisticasRepository(session, _loggerFactory?.CreateLogger<EstadisticasRepository>());
         ViajeRepository = new ViajeRepository(session, _loggerFactory?.CreateLogger<ViajeRepository>());
@@ -51,6 +52,7 @@ public sealed class UnitOfWork : IUnitOfWork, IAsyncDisposable
     }
 
     public IClienteRepository ClienteRepository { get; }
+    public IAdministradorRepository AdministradorRepository { get; }
     public IClienteContactoRepository ClienteContactoRepository { get; }
     public IEstadisticasRepository EstadisticasRepository { get; }
     public IViajeRepository ViajeRepository { get; }
