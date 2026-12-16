@@ -2,6 +2,17 @@
 
 @{
     ViewData["Title"] = Model.EsPropio ? "Mi perfil" : $"Perfil de @{Model.Username}";
+
+    // Ordenador: 8 viajes por página (con paginación) y 8 carpetas de vista previa.
+    // Móvil: todos los viajes en una fila que se desliza hacia la izquierda (2 por pantalla)
+    //        y 4 carpetas en una cuadrícula de 2 x 2.
+    const int ViajesPorPagina = 8;
+    const int CarpetasEscritorio = 8;
+    const int CarpetasMovil = 4;
+    var totalPaginas = Math.Max(1, (int)Math.Ceiling(Model.Viajes.Count / (double)ViajesPorPagina));
+    var pagina = int.TryParse(Context.Request.Query["pagina"].ToString(), out var paginaPedida) ? paginaPedida : 1;
+    pagina = Math.Clamp(pagina, 1, totalPaginas);
+    var primerViaje = (pagina - 1) * ViajesPorPagina;
 }
 
 <style>
@@ -14,6 +25,53 @@
     }
     .tarjeta-enlace { color: inherit; text-decoration: none; transition: background .15s, transform .15s; }
     .tarjeta-enlace:hover { background: var(--odyss-surface-2); transform: translateY(-2px); }
+
+    /* Ordenador: los viajes de otras páginas y las carpetas que no caben en la vista previa no se ven */
+    .perfil-scroll .fuera-de-pagina { display: none; }
+
+    /* Móvil: fila deslizable con 2 tarjetas por pantalla y barra de desplazamiento debajo */
+    @@media (max-width: 767.98px) {
+        .perfil-scroll {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: .75rem;
+            margin: 0;
+            padding-bottom: .25rem;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;            /* se usa la barra propia de abajo */
+        }
+        .perfil-scroll::-webkit-scrollbar { display: none; }
+        .perfil-scroll > .col {
+            flex: 0 0 calc(50% - .375rem);
+            max-width: calc(50% - .375rem);
+            padding: 0;
+            margin-top: 0;
+            scroll-snap-align: start;
+        }
+        .perfil-scroll .fuera-de-pagina { display: block; }   /* en móvil se ven todos los viajes */
+        .perfil-carpetas .solo-escritorio { display: none; }  /* y solo 4 carpetas (2 x 2) */
+
+        .perfil-scroll-barra {
+            position: relative;
+            height: 6px;
+            margin-top: .5rem;
+            border-radius: 999px;
+            background: var(--odyss-surface-2);
+        }
+        .perfil-scroll-barra > span {
+            position: absolute;
+            top: 0; left: 0;
+            height: 100%;
+            border-radius: 999px;
+            background: var(--odyss-info);
+            transition: left .1s linear;
+        }
+    }
+    @@media (min-width: 768px) {
+        .perfil-scroll-barra { display: none; }
+    }
 </style>
 
 <div class="py-2">
@@ -22,7 +80,7 @@
     @await Component.InvokeAsync("PerfilCabecera", new { pestana = "galeria", clienteId = Model.Id })
 
     @* ===== MIS VIAJES (M08) ===== *@
-    <section class="mb-5">
+    <section class="mb-5" id="viajes">
         <h2 class="h4 fw-semibold mb-3">@(Model.EsPropio ? "Mis viajes" : "Viajes públicos")</h2>
 
         @if (!Model.Viajes.Any())
@@ -31,16 +89,18 @@
         }
         else
         {
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
-                @foreach (var viaje in Model.Viajes)
+            <div class="row row-cols-md-3 row-cols-lg-4 g-3 perfil-scroll" aria-label="Viajes">
+                @for (var indice = 0; indice < Model.Viajes.Count; indice++)
                 {
-                    <div class="col">
+                    var viaje = Model.Viajes[indice];
+                    var enPagina = indice >= primerViaje && indice < primerViaje + ViajesPorPagina;
+                    <div class="col @(enPagina ? "" : "fuera-de-pagina")">
                         <a asp-controller="Viaje" asp-action="Details" asp-route-id="@viaje.Id"
                            class="tarjeta-enlace card h-100 border rounded-3 shadow-sm">
                             <div class="imagen-vacia rounded-top-3 overflow-hidden" style="height: 140px;">
                                 @if (!string.IsNullOrWhiteSpace(viaje.CollageUrl))
                                 {
-                                    <img src="@viaje.CollageUrl" alt="Portada de @viaje.Titulo" class="w-100 h-100 object-fit-cover" />
+                                    <img src="@viaje.CollageUrl" alt="Portada de @viaje.Titulo" class="w-100 h-100 object-fit-cover" loading="lazy" />
                                 }
                                 else
                                 {
@@ -57,6 +117,33 @@
                     </div>
                 }
             </div>
+            <div class="perfil-scroll-barra" aria-hidden="true"><span></span></div>
+
+            @* Paginación (solo en ordenador: en el móvil se desliza) *@
+            @if (totalPaginas > 1)
+            {
+                <nav class="d-none d-md-flex justify-content-center mt-4" aria-label="Páginas de viajes">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(pagina == 1 ? "disabled" : "")">
+                            <a class="page-link" href="@(Url.Action("Details", "Cliente", new { id = Model.Id, pagina = pagina - 1 }))#viajes" aria-label="Página anterior">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                        @for (var p = 1; p <= totalPaginas; p++)
+                        {
+                            <li class="page-item @(p == pagina ? "active" : "")">
+                                <a class="page-link" href="@(Url.Action("Details", "Cliente", new { id = Model.Id, pagina = p }))#viajes"
+                                   aria-current="@(p == pagina ? "page" : null)">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(pagina == totalPaginas ? "disabled" : "")">
+                            <a class="page-link" href="@(Url.Action("Details", "Cliente", new { id = Model.Id, pagina = pagina + 1 }))#viajes" aria-label="Página siguiente">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            }
         }
     </section>
 
@@ -140,10 +227,11 @@
                 }
                 else
                 {
-                    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 g-3">
-                        @foreach (var carpeta in Model.Carpetas)
+                    <div class="row row-cols-2 row-cols-md-4 g-3 perfil-carpetas" aria-label="Carpetas">
+                        @for (var indice = 0; indice < Math.Min(Model.Carpetas.Count, CarpetasEscritorio); indice++)
                         {
-                            <div class="col">
+                            var carpeta = Model.Carpetas[indice];
+                            <div class="col @(indice >= CarpetasMovil ? "solo-escritorio" : "")">
                                 <a asp-controller="Carpeta" asp-action="Details" asp-route-id="@carpeta.Id"
                                    class="tarjeta-enlace d-block text-center border rounded-3 p-3 bg-white shadow-sm h-100">
                                     <div class="d-flex align-items-center justify-content-center mb-1">
@@ -161,3 +249,27 @@
     </div>
 
 </div>
+
+@section Scripts {
+    <script>
+        // Barra de desplazamiento propia de las filas deslizables del móvil (la del sistema no siempre se ve).
+        document.querySelectorAll(".perfil-scroll").forEach(function (fila) {
+            var barra = fila.nextElementSibling;
+            if (!barra || !barra.classList.contains("perfil-scroll-barra")) return;
+            var indicador = barra.firstElementChild;
+
+            function actualizar() {
+                var visible = fila.clientWidth, total = fila.scrollWidth;
+                if (total <= visible + 1) { barra.style.visibility = "hidden"; return; }
+                barra.style.visibility = "visible";
+                var ancho = visible / total * 100;
+                indicador.style.width = ancho + "%";
+                indicador.style.left = (fila.scrollLeft / (total - visible)) * (100 - ancho) + "%";
+            }
+
+            fila.addEventListener("scroll", actualizar, { passive: true });
+            window.addEventListener("resize", actualizar);
+            actualizar();
+        });
+    </script>
+}

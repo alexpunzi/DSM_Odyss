@@ -734,6 +734,7 @@ main h1.h2, main h1.h3, main > h1, main > div > h1 { letter-spacing: -.01em; }
     box-shadow: 5px 5px 0 rgba(26, 37, 38, .14);
     overflow: hidden;
 }
+
 .home-hero__text { flex: 1 1 auto; max-width: 640px; }
 .home-hero__kicker {
     display: inline-block; margin-bottom: .75rem;
