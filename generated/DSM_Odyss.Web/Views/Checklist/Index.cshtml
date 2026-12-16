@@ -15,7 +15,7 @@
             <p class="text-muted small mb-0">¡Organiza tus viajes y no te olvides de nada!</p>
         </div>
 
-        <a asp-action="Create" class="btn btn-primary fw-semibold px-4 py-2"
+        <a asp-action="Create" class="btn btn-azul fw-semibold px-4 py-2"
            style="border-radius: 999px;">
             <i class="bi bi-plus-lg me-1"></i> Crear nueva lista
         </a>
@@ -34,7 +34,7 @@
                         <div class="card-body py-3 px-3 d-flex align-items-center justify-content-between">
                             @* Al pulsar en el icono o nombre abre la vista Details *@
                             <a asp-action="Details" asp-route-id="@item.Id" class="d-flex align-items-center gap-3 text-decoration-none text-dark flex-grow-1" style="min-width: 0;">
-                                <i class="bi bi-list-ul fs-4 text-dark flex-shrink-0"></i>
+                                <i class="bi bi-list-ul fs-4 flex-shrink-0" style="color: var(--odyss-info-dark);"></i>
                                 <span class="fw-medium text-secondary text-truncate">@item.Nombre</span>
                             </a>
 

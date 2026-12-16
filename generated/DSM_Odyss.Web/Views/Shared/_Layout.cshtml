@@ -14,7 +14,6 @@
     var activaConsultas = esConsulta;
     var activaChecklists = !esConsulta && (Es("Checklist") || Es("Tarea"));
     var activaNotificaciones = !esConsulta && Es("Recordatorio");
-    var activaCrear = Es("Viaje") && accion == "Create";
     // Mi perfil: mi página de perfil (sin id o con el mío) y sus pestañas.
     var activaPerfil = !esConsulta && (
         (Es("Cliente") && (string.IsNullOrEmpty(rutaId) || rutaId == User.Identity?.Name)) ||
@@ -142,11 +141,6 @@
                         <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-2 mt-2 mt-xl-0">
                             @if (User.Identity?.IsAuthenticated == true)
                             {
-                                <a asp-controller="Viaje" asp-action="Create"
-                                   class="btn btn-crear-viaje btn-sm rounded-pill px-3 @(activaCrear ? "active" : "")" aria-current="@(activaCrear ? "page" : null)">
-                                    <i class="bi bi-plus-lg me-1"></i>Crear viaje
-                                </a>
-
                                 <a asp-controller="Cliente" asp-action="Details" asp-route-id="@User.Identity?.Name"
                                    class="btn btn-outline-secondary btn-perfil btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1 @(activaPerfil ? "active" : "")" title="Mi perfil" aria-current="@(activaPerfil ? "page" : null)">
                                     @* Foto de perfil; si el usuario no tiene, la imagen falla y se muestra el icono *@

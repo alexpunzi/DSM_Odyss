@@ -31,7 +31,7 @@
                     <span class="fw-semibold text-dark">@completadas / @totalTareas (@porcentaje%)</span>
                 </div>
                 <div class="progress mb-2" style="height: 8px;">
-                    <div class="progress-bar bg-dark" role="progressbar" style="width: @porcentaje%;"
+                    <div class="progress-bar" role="progressbar" style="width: @porcentaje%;"
                          aria-valuenow="@porcentaje" aria-valuemin="0" aria-valuemax="100"></div>
                 </div>
                 <p class="mb-0" style="font-size: .78rem;">Los cambios al marcar o desmarcar cada casilla se guardan automáticamente.</p>
@@ -63,7 +63,7 @@
 
                     @* Cabecera de la tarjeta: icono lista + Nombre de la lista *@
                     <div class="d-flex align-items-center gap-2 mb-4 pb-2 border-bottom">
-                        <i class="bi bi-list-ul fs-4 text-dark"></i>
+                        <i class="bi bi-list-ul fs-4" style="color: var(--odyss-info-dark);"></i>
                         <span class="fw-semibold px-1" style="font-size: 1.15rem; color: var(--odyss-ink);">@Model.Nombre</span>
                     </div>
 

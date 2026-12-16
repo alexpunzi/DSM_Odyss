@@ -43,7 +43,7 @@
 
                         @* Cabecera de la tarjeta: icono lista + input "Nombre de la lista" *@
                         <div class="d-flex align-items-center gap-2 mb-4 pb-2 border-bottom">
-                            <i class="bi bi-list-ul fs-4 text-dark"></i>
+                            <i class="bi bi-list-ul fs-4" style="color: var(--odyss-info-dark);"></i>
                             <input asp-for="Nombre" class="form-control border-0 shadow-none px-1 fw-semibold"
                                    placeholder="Nombre de la lista" style="font-size: 1.15rem;" />
                         </div>
@@ -83,7 +83,7 @@
                 @* Botones inferiores alineados a la derecha: Cancelar y Guardar *@
                 <div class="d-flex justify-content-end gap-2">
                     <a asp-action="Index" class="btn btn-outline-dark rounded-pill px-4">Cancelar</a>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4">Guardar</button>
+                    <button type="submit" class="btn btn-azul rounded-pill px-4">Guardar</button>
                 </div>
             </form>
         </div>

@@ -4,8 +4,8 @@
 
 @{
     string Clase(string pestana) => pestana == Model
-        ? "perfil-tab-item active w-100 h-100 d-flex align-items-center justify-content-center gap-2 rounded-pill px-3 py-2 fw-semibold text-decoration-none"
-        : "perfil-tab-item w-100 h-100 d-flex align-items-center justify-content-center gap-2 rounded-pill px-3 py-2 fw-medium text-decoration-none";
+        ? "perfil-tab-item active w-100 h-100 d-flex align-items-center justify-content-center gap-1 rounded-pill px-3 py-1 fw-semibold text-decoration-none"
+        : "perfil-tab-item w-100 h-100 d-flex align-items-center justify-content-center gap-1 rounded-pill px-3 py-1 fw-medium text-decoration-none";
 }
 
 <style>
@@ -13,7 +13,9 @@
         background-color: #ffffff;
         color: var(--odyss-ink);
         border: 1.5px solid var(--odyss-ink);
-        font-size: 0.9rem;
+        font-size: 0.82rem;
+        line-height: 1.3;
+        min-height: 32px;
         transition: background-color 0.15s ease, transform 0.12s ease;
     }
     .perfil-tab-item:hover {
