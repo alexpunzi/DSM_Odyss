@@ -22,7 +22,13 @@ public sealed class CarpetaViewModel : IValidatableObject
     /*PROTECTED REGION END*/
 
     /*PROTECTED REGION ID(CarpetaViewModel_manual) ENABLED START*/
-    // Add custom properties and validation here.
+    // CU-08: datos para filtrar la galería por año y por destino.
+    public int? Anyo { get; set; }
+    public DateTime? FechaInicio { get; set; }
+    public List<string> Paises { get; set; } = new();
+    public List<string> Ciudades { get; set; } = new();
+    public string? PortadaUrl { get; set; }
+    public int TotalFotos { get; set; }
     private IEnumerable<ValidationResult> ValidateAdditional(ValidationContext validationContext)
     {
         yield break;

@@ -1,0 +1,87 @@
+@model DSM_Odyss.Web.ViewModels.DestinoCardViewModel
+@* Tarjeta de un destino del formulario de viaje (crear y editar).
+   Los campos no llevan "name": al enviar, viaje-form.js crea una fila Destinos[k] por cada estancia,
+   ordenadas por fecha de llegada. *@
+@{
+    var seleccionado = Model.DestinoId?.ToString();
+    var grupos = Model.Catalogo.GroupBy(o => o.Group?.Name ?? string.Empty).ToList();
+    var estancias = Model.Estancias.Count > 0 ? Model.Estancias : new List<DSM_Odyss.Web.ViewModels.EstanciaFormViewModel> { new(null, null) };
+}
+<div class="destino-card border rounded-3 p-3 bg-light position-relative">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="badge bg-dark text-white destino-orden-badge" style="font-size: 0.7rem;">Destino</span>
+        <button type="button" class="btn btn-link text-muted p-0 btn-del-destino" title="Eliminar destino">
+            <i class="bi bi-x-lg small"></i>
+        </button>
+    </div>
+
+    @if (Model.Catalogo.Any())
+    {
+        <div class="catalogo-destino mb-2">
+            @* Filtros del catálogo: por país, por nombre de ciudad o por ambos *@
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <select class="form-select form-select-sm filtro-pais" aria-label="Filtrar el catálogo por país">
+                        <option value="">Todos los países</option>
+                        @foreach (var grupo in grupos)
+                        {
+                            <option value="@grupo.Key">@grupo.Key</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <input type="search" class="form-control form-control-sm filtro-ciudad"
+                           placeholder="Buscar ciudad..." aria-label="Buscar ciudad en el catálogo" />
+                </div>
+            </div>
+            <select class="form-select form-select-sm select-destino-catalogo @(seleccionado is null ? "sin-eleccion" : "")" aria-label="Destino del catálogo">
+                <option value="">-- Nuevo destino o elige del catálogo --</option>
+                @foreach (var grupo in grupos)
+                {
+                    <optgroup label="@grupo.Key">
+                        @foreach (var opcion in grupo)
+                        {
+                            <option value="@opcion.Value" data-pais="@grupo.Key" data-ciudad="@opcion.Text" selected="@(opcion.Value == seleccionado)">@opcion.Text</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+        </div>
+    }
+
+    <div class="row g-2 mb-2 campos-nuevo-destino @(seleccionado is null ? "" : "d-none")">
+        <div class="col-6">
+            <input type="text" value="@Model.Ciudad" class="form-control form-control-sm input-destino-ciudad"
+                   placeholder="Ciudad (ej. Roma)" aria-label="Ciudad" />
+        </div>
+        <div class="col-6">
+            <input type="text" value="@Model.Pais" class="form-control form-control-sm input-destino-pais"
+                   placeholder="País (ej. Italia)" aria-label="País" />
+        </div>
+    </div>
+
+    @* Estancias en este destino: se puede volver más de una vez (varias llegadas y salidas) *@
+    <div class="estancias d-flex flex-column gap-2">
+        @foreach (var estancia in estancias)
+        {
+            <div class="estancia row g-2 align-items-end">
+                <div class="col">
+                    <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">Llegada:</label>
+                    <input type="date" value="@(estancia.Llegada?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm input-destino-llegada" />
+                </div>
+                <div class="col">
+                    <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">Salida:</label>
+                    <input type="date" value="@(estancia.Salida?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm input-destino-salida" />
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-link text-muted p-0 mb-1 btn-del-estancia" title="Quitar esta estancia">
+                        <i class="bi bi-dash-circle"></i>
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+    <button type="button" class="btn btn-link btn-sm text-dark text-decoration-none p-0 mt-2 btn-add-estancia">
+        <i class="bi bi-arrow-repeat me-1"></i>Volver a este destino otra vez
+    </button>
+</div>

@@ -90,6 +90,21 @@
                             <span asp-validation-for="TareaId" class="text-danger small"></span>
                         </div>
                     }
+
+                    @* CU-11: vincular el recordatorio a una actividad de uno de mis viajes *@
+                    @if (Model.ActividadOptions.Any())
+                    {
+                        <div>
+                            <label asp-for="ActividadId" class="form-label small fw-semibold mb-1">Vincular a una actividad de un viaje (opcional)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-signpost-2"></i></span>
+                                <select asp-for="ActividadId" asp-items="Model.ActividadOptions" class="form-select ps-2">
+                                    <option value="">Sin actividad asociada</option>
+                                </select>
+                            </div>
+                            <span asp-validation-for="ActividadId" class="text-danger small"></span>
+                        </div>
+                    }
                 </div>
             </div>
 

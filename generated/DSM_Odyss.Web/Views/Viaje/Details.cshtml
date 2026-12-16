@@ -36,7 +36,26 @@
         bool esDestino = rutaOrigen.StartsWith("/Home/Destino", StringComparison.OrdinalIgnoreCase);
         bool esBusqueda = (rutaOrigen == "/" || rutaOrigen.Equals("/Home/Index", StringComparison.OrdinalIgnoreCase) || rutaOrigen.Equals("/Home", StringComparison.OrdinalIgnoreCase))
                           && origen.Query.Contains("q=");
-        if (esPerfil || esDestino || esBusqueda) volverUrl = origen.PathAndQuery;
+        // Otras páginas desde las que se abre un viaje: mapa, estadísticas, galería, recordatorios y perfil de contactos.
+        bool esOtraLista = rutaOrigen.StartsWith("/Destino/Index", StringComparison.OrdinalIgnoreCase)
+                           || rutaOrigen.Equals("/Destino", StringComparison.OrdinalIgnoreCase)
+                           || rutaOrigen.StartsWith("/Estadisticas", StringComparison.OrdinalIgnoreCase)
+                           || rutaOrigen.Equals("/Carpeta", StringComparison.OrdinalIgnoreCase)
+                           || rutaOrigen.StartsWith("/Carpeta/Index", StringComparison.OrdinalIgnoreCase)
+                           || rutaOrigen.StartsWith("/Recordatorio/Details", StringComparison.OrdinalIgnoreCase)
+                           || rutaOrigen.StartsWith("/Cliente/Contactos", StringComparison.OrdinalIgnoreCase);
+        if (esPerfil || esDestino || esBusqueda || esOtraLista) volverUrl = origen.PathAndQuery;
+
+        // Se recuerda de dónde se vino para que "Volver" siga funcionando después de editar el viaje,
+        // marcar actividades, reseñar, compartir o abrir su carpeta (páginas que vuelven a este detalle).
+        var claveVolver = $"Odyss.VolverViaje.{Model.Id}";
+        bool esPaginaDelViaje = rutaOrigen.StartsWith("/Viaje/", StringComparison.OrdinalIgnoreCase)
+                                || rutaOrigen.StartsWith("/Carpeta/Details", StringComparison.OrdinalIgnoreCase)
+                                || rutaOrigen.StartsWith("/Carpeta/Compartir", StringComparison.OrdinalIgnoreCase)
+                                || rutaOrigen.StartsWith("/Recordatorio/Create", StringComparison.OrdinalIgnoreCase);
+        if (volverUrl is not null) Context.Session.SetString(claveVolver, volverUrl);
+        else if (esPaginaDelViaje) volverUrl = Context.Session.GetString(claveVolver);
+        else Context.Session.Remove(claveVolver);
     }
 }
 
@@ -229,6 +248,11 @@
                                             <a class="text-muted d-inline-block mt-1" style="font-size: .75rem;" data-bs-toggle="collapse" href="#mover-@act.Id" role="button" aria-expanded="false">
                                                 <i class="bi bi-arrow-left-right me-1"></i>Cambiar día y hora
                                             </a>
+                                            @* CU-11: recordatorio vinculado a esta actividad *@
+                                            <a class="text-muted d-inline-block mt-1 ms-3" style="font-size: .75rem;"
+                                               asp-controller="Recordatorio" asp-action="Create" asp-route-actividad="@act.Id">
+                                                <i class="bi bi-bell me-1"></i>Crear recordatorio
+                                            </a>
                                             <form id="mover-@act.Id" asp-controller="ParadaActividad" asp-action="ReordenarHorario" method="post" class="collapse mt-2">
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="p_oid" value="@act.Id" />
@@ -402,9 +426,23 @@
                             <div class="d-flex gap-2 border-bottom pb-2">
                                 <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(r.AutorId, r.AutorFoto, 32, r.Autor)" />
                                 <div class="flex-grow-1" style="min-width: 0;">
-                                    <div class="d-flex justify-content-between">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
                                         <span class="small fw-bold"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(r.AutorId, r.Autor)" /></span>
-                                        <span class="text-muted" style="font-size: .75rem;">@r.Fecha.ToString("dd/MM/yyyy")</span>
+                                        <span class="d-flex align-items-center gap-2">
+                                            <span class="text-muted" style="font-size: .75rem;">@r.Fecha.ToString("dd/MM/yyyy")</span>
+                                            @if (User.Identity?.Name == r.AutorId.ToString())
+                                            {
+                                                @* El autor puede quitar su propia reseña *@
+                                                <form asp-controller="Viaje" asp-action="BorrarMiResena" asp-route-id="@Model.Id" method="post" class="d-inline m-0"
+                                                      onsubmit="return confirm('¿Quitar tu reseña de este viaje?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="resenaId" value="@r.Id" />
+                                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Quitar mi reseña" aria-label="Quitar mi reseña">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </span>
                                     </div>
                                     <div class="text-warning small">
                                         @for (var i = 1; i <= 5; i++)

@@ -4,10 +4,10 @@
  *
  *  - Selección directa de rango: 1er clic = inicio, 2º clic = fin (con previsualización al pasar el ratón).
  *  - Navegación entre meses y botón "Hoy".
- *  - Sincronización bidireccional:
- *        FechaInicio  <->  Llegada del destino #1
- *        FechaFin     <->  Salida del último destino
- *    y el resto de destinos se ajustan para no salirse del rango del viaje.
+ *  - Las estancias de los destinos se ajustan para no salirse del rango del viaje.
+ *    Las que están vacías toman la fecha de inicio (la primera) o de fin (la última).
+ *    Ya no se obliga a que el último destino acabe el último día: se puede volver
+ *    a un destino anterior añadiendo otra estancia (varias llegadas y salidas).
  *  - Muestra las estancias de cada destino como franjas de color bajo los días.
  */
 (function () {
@@ -89,14 +89,24 @@
             return ciudad || `Destino #${idx + 1}`;
         }
 
+        // Filas de fechas (llegada/salida) de una tarjeta: varias si se vuelve al mismo destino.
+        const filasEstancia = (card) => {
+            const filas = card.querySelectorAll(".estancia");
+            return filas.length ? Array.from(filas) : [card];
+        };
+
         function estancias() {
-            return cards().map((card, idx) => ({
-                idx,
-                nombre: nombreDestino(card, idx),
-                color: COLORES_DESTINO[idx % COLORES_DESTINO.length],
-                desde: parse(card.querySelector(".input-destino-llegada")?.value),
-                hasta: parse(card.querySelector(".input-destino-salida")?.value)
-            }));
+            const lista = [];
+            cards().forEach((card, idx) => {
+                filasEstancia(card).forEach(fila => lista.push({
+                    idx,
+                    nombre: nombreDestino(card, idx),
+                    color: COLORES_DESTINO[idx % COLORES_DESTINO.length],
+                    desde: parse(fila.querySelector(".input-destino-llegada")?.value),
+                    hasta: parse(fila.querySelector(".input-destino-salida")?.value)
+                }));
+            });
+            return lista;
         }
 
         function setVal(input, value) {
@@ -106,15 +116,15 @@
             }
         }
 
-        /** Lleva las fechas del viaje a los destinos (destino 1 / último destino) y acota el resto. */
+        /** Acota las estancias al rango del viaje y rellena las vacías (primera: inicio, última: fin). */
         function syncDestinosDesdeViaje() {
-            const list = cards();
-            if (!list.length) return;
+            const filas = cards().flatMap(filasEstancia);
+            if (!filas.length) return;
             const { start, end } = state;
 
-            list.forEach((card, i) => {
-                const inL = card.querySelector(".input-destino-llegada");
-                const inS = card.querySelector(".input-destino-salida");
+            filas.forEach((fila, i) => {
+                const inL = fila.querySelector(".input-destino-llegada");
+                const inS = fila.querySelector(".input-destino-salida");
                 if (!inL || !inS) return;
 
                 // límites del calendario nativo de cada input
@@ -124,8 +134,8 @@
                 let l = parse(inL.value);
                 let s = parse(inS.value);
 
-                if (i === 0 && start) l = start;
-                if (i === list.length - 1 && end) s = end;
+                if (!l && i === 0 && start) l = start;
+                if (!s && i === filas.length - 1 && end) s = end;
 
                 if (start && l && l < start) l = start;
                 if (end && l && l > end) l = end;
@@ -334,25 +344,7 @@
         if (destinos) {
             destinos.addEventListener("change", (e) => {
                 if (syncing) return;
-                const list = cards();
-                const card = e.target.closest(".destino-card");
-                const idx = list.indexOf(card);
-
-                if (e.target.classList.contains("input-destino-llegada") && idx === 0) {
-                    const d = parse(e.target.value);
-                    if (d) {
-                        state.view = new Date(d.getFullYear(), d.getMonth(), 1);
-                        setRange(d, state.end && state.end >= d ? state.end : d);
-                        return;
-                    }
-                }
-                if (e.target.classList.contains("input-destino-salida") && idx === list.length - 1) {
-                    const d = parse(e.target.value);
-                    if (d) {
-                        setRange(state.start && state.start <= d ? state.start : d, d);
-                        return;
-                    }
-                }
+                // Las fechas de los destinos ya no cambian las del viaje: solo se acotan a su rango.
                 if (e.target.matches(".input-destino-llegada, .input-destino-salida")) {
                     syncing = true;
                     syncDestinosDesdeViaje();
@@ -364,13 +356,13 @@
                 if (e.target.classList.contains("input-destino-ciudad")) render();
             });
 
-            // Añadir / quitar destinos: el nuevo "último" hereda la fecha de fin del viaje
+            // Añadir / quitar destinos o estancias: se vuelven a acotar las fechas y se repinta
             new MutationObserver(() => {
                 syncing = true;
                 syncDestinosDesdeViaje();
                 syncing = false;
                 render();
-            }).observe(destinos, { childList: true });
+            }).observe(destinos, { childList: true, subtree: true });
         }
 
         // estado inicial

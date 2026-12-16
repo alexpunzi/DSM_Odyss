@@ -323,7 +323,10 @@
     function getCardLocation(card) {
         const selector = card.querySelector(".select-destino-catalogo");
         if (selector && selector.value) {
-            const label = selector.options[selector.selectedIndex].textContent.trim();
+            // El catálogo guarda el país de cada opción en data-pais.
+            const opcion = selector.options[selector.selectedIndex];
+            if (opcion?.dataset.pais) return { country: opcion.dataset.pais };
+            const label = opcion.textContent.trim();
             if (label.startsWith("(") && label.endsWith(")"))
                 return { country: label.slice(1, -1).trim() };
 

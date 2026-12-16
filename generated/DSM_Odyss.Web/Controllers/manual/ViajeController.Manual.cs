@@ -59,31 +59,35 @@ public partial class ViajeController
             model.Paradas.Add(new ParadaItemViewModel { Dia = 1 });
     }
 
-    // Al editar: borra los destinos y actividades anteriores y crea los del formulario
-    // (misma lógica que al crear el viaje). Se llama dentro de la transacción de Edit.
+    // Al editar: guarda los destinos y actividades del formulario.
+    // - Destinos: se reutilizan las paradas que ya había (en orden) y se crean o borran las que sobren.
+    // - Actividades: las que ya existían (mismo Id) se actualizan, conservando si estaban completadas,
+    //   su ubicación y sus recordatorios (CU-11); las nuevas se crean y las quitadas se borran.
+    // Se llama dentro de la transacción de Edit.
     private static async Task ReemplazarDestinosYActividadesAsync(IUnitOfWork unitOfWork, Viaje entity, ViajeViewModel model)
     {
-        // 1. Borrar lo anterior (primero las actividades, que pueden apuntar a una parada).
-        foreach (var actividad in entity.Paradas.ToList())
-            await unitOfWork.ParadaActividadRepository.DeleteAsync(actividad);
-        foreach (var parada in entity.ParadasDestino.ToList())
-            await unitOfWork.ParadaDestinoRepository.DeleteAsync(parada);
-        entity.Paradas.Clear();
-        entity.ParadasDestino.Clear();
-
         var destinoService = new DestinoService(unitOfWork);
         var paradaDestinoService = new ParadaDestinoService(unitOfWork);
         var paradaActividadService = new ParadaActividadService(unitOfWork);
 
-        // 2. Crear los destinos del formulario.
-        var catalogoDestinos = await unitOfWork.DestinoRepository.ReadAllAsync();
-        var paradaPorIndice = new Dictionary<int, ParadaDestino>(); // índice de la tarjeta -> parada creada
-        int ordenActual = 1;
+        // 1. Destinos del formulario (sin tarjetas vacías), con su Destino del catálogo.
+        var catalogoDestinos = (await unitOfWork.DestinoRepository.ReadAllAsync()).ToList();
+        var filas = new List<(int Indice, int DestinoId, DateTime Llegada, DateTime Salida)>();
         for (int i = 0; i < model.Destinos.Count; i++)
         {
             var itemDestino = model.Destinos[i];
-            if (string.IsNullOrWhiteSpace(itemDestino.Ciudad) && !itemDestino.DestinoId.HasValue)
+            if (string.IsNullOrWhiteSpace(itemDestino.Ciudad) && string.IsNullOrWhiteSpace(itemDestino.Pais)
+                && !(itemDestino.DestinoId is int idVacio && idVacio > 0))
                 continue; // tarjeta vacía
+
+            // Las fechas de cada destino tienen que estar dentro del viaje (misma regla que al crear).
+            if (itemDestino.FechaLlegada.Date > itemDestino.FechaSalida.Date
+                || itemDestino.FechaLlegada.Date < model.FechaInicio.Date
+                || itemDestino.FechaSalida.Date > model.FechaFin.Date)
+            {
+                throw new DSM_Odyss.Application.Exceptions.ModelException(
+                    "Las fechas de cada destino deben estar dentro de las fechas del viaje (y la llegada no puede ser posterior a la salida).");
+            }
 
             int destinoOid;
             if (itemDestino.DestinoId is int idCatalogo && idCatalogo > 0)
@@ -96,8 +100,8 @@ public partial class ViajeController
                 var pais = string.IsNullOrWhiteSpace(itemDestino.Pais) ? "Sin especificar" : itemDestino.Pais.Trim();
 
                 var existente = catalogoDestinos.FirstOrDefault(d =>
-                    string.Equals(d.Ciudad, ciudad, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(d.Pais, pais, StringComparison.OrdinalIgnoreCase));
+                    string.Equals((d.Ciudad ?? string.Empty).Trim(), ciudad, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(d.Pais.Trim(), pais, StringComparison.OrdinalIgnoreCase));
 
                 if (existente is not null)
                 {
@@ -106,32 +110,99 @@ public partial class ViajeController
                 else
                 {
                     var nuevo = await destinoService.CrearDestinoAsync(pais);
-                    nuevo.Ciudad = ciudad;
+                    nuevo.Ciudad = string.IsNullOrWhiteSpace(ciudad) ? null : ciudad;
                     await destinoService.ModifierDestinoDefaultAsync(nuevo);
+                    catalogoDestinos.Add(nuevo);
                     destinoOid = nuevo.Id;
                 }
             }
 
-            paradaPorIndice[i] = await paradaDestinoService.CrearParadaDestinoValidadaAsync(
-                ordenActual, itemDestino.FechaLlegada, itemDestino.FechaSalida, entity.Id, destinoOid);
-            ordenActual++;
+            filas.Add((i, destinoOid, itemDestino.FechaLlegada, itemDestino.FechaSalida));
         }
 
-        // 3. Crear las actividades del formulario.
+        // 2. Paradas: se reutilizan las que había (por orden), se crean las que faltan y se borran las que sobran.
+        //    Los órdenes son 1..n por construcción, así que no se pueden repetir.
+        var paradasAnteriores = entity.ParadasDestino.OrderBy(p => p.Orden).ToList();
+        var paradaPorIndice = new Dictionary<int, ParadaDestino>(); // índice en model.Destinos -> parada
+        for (int k = 0; k < filas.Count; k++)
+        {
+            var fila = filas[k];
+            ParadaDestino parada;
+            if (k < paradasAnteriores.Count)
+            {
+                parada = paradasAnteriores[k];
+                parada.Orden = k + 1;
+                parada.FechaLlegada = fila.Llegada;
+                parada.FechaSalida = fila.Salida;
+                parada.Destino = await unitOfWork.DestinoRepository.ReadAsync(fila.DestinoId)
+                    ?? throw new DSM_Odyss.Application.Exceptions.ModelException("El destino elegido ya no existe.");
+                await unitOfWork.ParadaDestinoRepository.SaveAsync(parada);
+            }
+            else
+            {
+                parada = await paradaDestinoService.CrearParadaDestinoAsync(k + 1, fila.Llegada, fila.Salida, entity.Id, fila.DestinoId);
+            }
+            paradaPorIndice[fila.Indice] = parada;
+        }
+        var paradasSobrantes = paradasAnteriores.Skip(filas.Count).ToList();
+
+        // 3. Actividades.
+        var actividadesAnteriores = entity.Paradas.ToDictionary(a => a.Id);
+        var idsConservados = new HashSet<int>();
         foreach (var act in model.Paradas.Where(p => !string.IsNullOrWhiteSpace(p.Nombre)))
         {
-            var fecha = model.FechaInicio.Date.AddDays(Math.Max(0, act.Dia - 1));
+            var dia = Math.Max(1, act.Dia);
+            var horario = model.FechaInicio.Date.AddDays(dia - 1);
             if (!string.IsNullOrWhiteSpace(act.Horario) && TimeSpan.TryParse(act.Horario, out var hora))
-                fecha = fecha.Add(hora);
+                horario = horario.Add(hora);
 
-            var actividad = await paradaActividadService.CrearParadaActividadAsync(
-                act.Nombre!.Trim(), act.Dia, fecha, false, entity.Id);
+            ParadaActividad actividad;
+            if (act.Id > 0 && actividadesAnteriores.TryGetValue(act.Id, out var existente))
+            {
+                // Actividad que ya existía: se conserva (completada, ubicación y recordatorios).
+                actividad = existente;
+                actividad.Nombre = act.Nombre!.Trim();
+                actividad.Dia = dia;
+                actividad.Horario = horario;
+                idsConservados.Add(actividad.Id);
+            }
+            else
+            {
+                actividad = await paradaActividadService.CrearParadaActividadAsync(
+                    act.Nombre!.Trim(), dia, horario, false, entity.Id);
+            }
 
             // Detalles y destino de la actividad (el servicio de crear no los recibe).
             actividad.Detalles = string.IsNullOrWhiteSpace(act.Detalles) ? null : act.Detalles.Trim();
-            if (act.DestinoIndex is int indice && paradaPorIndice.TryGetValue(indice, out var paradaDeLaActividad))
-                actividad.ParadaDestino = paradaDeLaActividad;
+            actividad.ParadaDestino = act.DestinoIndex is int indice && paradaPorIndice.TryGetValue(indice, out var paradaDeLaActividad)
+                ? paradaDeLaActividad
+                : null;
             await unitOfWork.ParadaActividadRepository.SaveAsync(actividad);
+        }
+
+        // 4. Borrar lo que se ha quitado del formulario.
+        var actividadesQuitadas = actividadesAnteriores.Values.Where(a => !idsConservados.Contains(a.Id)).ToList();
+        if (actividadesQuitadas.Count > 0)
+        {
+            // Los recordatorios de esas actividades se quedan, pero sin actividad (CU-11).
+            var idsQuitados = actividadesQuitadas.Select(a => a.Id).ToHashSet();
+            foreach (var recordatorio in (await unitOfWork.RecordatorioRepository.ReadAllAsync())
+                         .Where(r => r.Actividad is not null && idsQuitados.Contains(r.Actividad.Id)))
+            {
+                recordatorio.Actividad = null;
+                await unitOfWork.RecordatorioRepository.SaveAsync(recordatorio);
+            }
+        }
+        foreach (var actividad in actividadesQuitadas)
+        {
+            entity.Paradas.Remove(actividad);
+            await unitOfWork.ParadaActividadRepository.DeleteAsync(actividad);
+        }
+        foreach (var parada in paradasSobrantes)
+        {
+            // Ninguna actividad que se conserva apunta ya a una parada sobrante (se han reasignado arriba).
+            entity.ParadasDestino.Remove(parada);
+            await unitOfWork.ParadaDestinoRepository.DeleteAsync(parada);
         }
     }
 }

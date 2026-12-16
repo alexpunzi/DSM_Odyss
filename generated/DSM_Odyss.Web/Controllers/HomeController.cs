@@ -19,6 +19,10 @@ public sealed class HomeController : Controller
 
     public async Task<IActionResult> Index(string? q)
     {
+        // El administrador no es un cliente: su página de inicio es el panel de administración.
+        if (User.IsInRole(DSM_Odyss.Web.Utils.Security.HariaWebAuthentication.RolAdministrador))
+            return RedirectToAction("Index", "Administracion");
+
         await using var unitOfWork = _unitOfWorkFactory.Create();
 
         var viajesPublicos = (await _viajeService.ViajesPublicosAsync()).ToList();

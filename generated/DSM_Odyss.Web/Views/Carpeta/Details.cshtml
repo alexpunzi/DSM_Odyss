@@ -8,7 +8,7 @@
 <div class="py-2">
 
     @* Fila 1: Botón volver arriba *@
-    <div class="mb-3">
+    <div class="mb-3 d-flex flex-wrap gap-2">
         @if (User.Identity?.IsAuthenticated == true)
         {
             <a asp-controller="Carpeta" asp-action="Index"
@@ -17,6 +17,15 @@
                 <i class="bi bi-chevron-left"></i>
                 <span>Carpetas</span>
             </a>
+            @if (Model.ViajeId > 0 && Model.EsPropietario)
+            {
+                @* Acceso directo al viaje de esta carpeta *@
+                <a asp-controller="Viaje" asp-action="Details" asp-route-id="@Model.ViajeId"
+                   class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+                    <i class="bi bi-airplane"></i>
+                    <span>Ver el viaje</span>
+                </a>
+            }
         }
         else
         {

@@ -54,6 +54,7 @@ public partial class ResenaController : Controller
             {
                 Id = x.Resena.Id,
                 TituloViaje = x.Viaje.Titulo,
+                ViajeId = x.Viaje.Id,
                 Autor = clientes.FirstOrDefault(c => c.Resenas.Any(r => r.Id == x.Resena.Id))?.User ?? "anónimo",
                 AutorId = clientes.FirstOrDefault(c => c.Resenas.Any(r => r.Id == x.Resena.Id))?.Id,
                 Puntuacion = x.Resena.Puntuacion,

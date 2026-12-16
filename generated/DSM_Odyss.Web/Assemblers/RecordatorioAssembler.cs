@@ -18,6 +18,10 @@ public static class RecordatorioAssembler
             Enviado = entity.Enviado,
             TareaId = entity.Tarea?.Id,
             TareaLabel = entity.Tarea is null ? null : Convert.ToString(entity.Tarea.Descripcion, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            ActividadId = entity.Actividad?.Id,
+            ActividadLabel = entity.Actividad is null ? null : Convert.ToString(entity.Actividad.Nombre, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+            ActividadViajeId = entity.Actividad?.Viaje?.Id,
+            ActividadViajeTitulo = entity.Actividad?.Viaje?.Titulo,
         };
     /*PROTECTED REGION END*/
 

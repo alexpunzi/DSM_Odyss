@@ -91,6 +91,22 @@
                     <span class="small">@Model.TareaLabel</span>
                 </div>
             }
+
+            @* CU-11: actividad del viaje a la que va vinculado (solo si tiene) *@
+            @if (!string.IsNullOrWhiteSpace(Model.ActividadLabel))
+            {
+                <div class="campo-caja px-3 py-2 d-flex align-items-center gap-2">
+                    <i class="bi bi-signpost-2 text-dark"></i>
+                    <span class="small">
+                        @Model.ActividadLabel
+                        @if (Model.ActividadViajeId is int viajeId)
+                        {
+                            <span class="text-muted">·</span>
+                            <a asp-controller="Viaje" asp-action="Details" asp-route-id="@viajeId">@Model.ActividadViajeTitulo</a>
+                        }
+                    </span>
+                </div>
+            }
         </div>
     </div>
 

@@ -2,6 +2,12 @@
 
 @{
     ViewData["Title"] = "Galería de recuerdos";
+    // CU-08: filtros de la galería por año y por destino
+    var anyosGaleria = ViewData["AnyosGaleria"] as List<int> ?? new List<int>();
+    var destinosGaleria = ViewData["DestinosGaleria"] as List<(string Pais, List<string> Ciudades)> ?? new List<(string Pais, List<string> Ciudades)>();
+    var anyoFiltro = ViewData["AnyoFiltro"] as int?;
+    var destinoFiltro = ViewData["DestinoFiltro"] as string;
+    var hayFiltro = anyoFiltro is not null || !string.IsNullOrWhiteSpace(destinoFiltro);
 }
 
 <div class="py-2">
@@ -35,6 +41,48 @@
         </div>
     </div>
 
+    @* CU-08: ver la galería por año o por destino *@
+    @if (anyosGaleria.Any() || destinosGaleria.Any())
+    {
+        <form asp-action="Index" method="get" class="card p-3 mb-4">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-3">
+                    <label for="filtro-anyo" class="form-label small mb-1">Año</label>
+                    <select id="filtro-anyo" name="anyo" class="form-select ps-2" onchange="this.form.submit()">
+                        <option value="" selected="@(anyoFiltro is null)">Todos los años</option>
+                        @foreach (var y in anyosGaleria)
+                        {
+                            <option value="@y" selected="@(anyoFiltro == y)">@y</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-5">
+                    <label for="filtro-destino" class="form-label small mb-1">Destino</label>
+                    <select id="filtro-destino" name="destino" class="form-select ps-2" onchange="this.form.submit()">
+                        <option value="" selected="@(string.IsNullOrWhiteSpace(destinoFiltro))">Todos los destinos</option>
+                        @foreach (var d in destinosGaleria)
+                        {
+                            <optgroup label="@d.Pais">
+                                <option value="@d.Pais" selected="@(string.Equals(destinoFiltro, d.Pais, StringComparison.OrdinalIgnoreCase))">Todo @d.Pais</option>
+                                @foreach (var ciudad in d.Ciudades)
+                                {
+                                    <option value="@ciudad" selected="@(string.Equals(destinoFiltro, ciudad, StringComparison.OrdinalIgnoreCase))">@ciudad</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-4 d-flex gap-2">
+                    <noscript><button type="submit" class="btn btn-primary rounded-pill px-3">Filtrar</button></noscript>
+                    @if (hayFiltro)
+                    {
+                        <a asp-action="Index" class="btn btn-outline-dark rounded-pill px-3"><i class="bi bi-x-lg me-1"></i>Quitar filtros</a>
+                    }
+                </div>
+            </div>
+        </form>
+    }
+
     @if (Model.Any())
     {
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
@@ -43,6 +91,13 @@
                 <div class="col">
                     <a asp-controller="Carpeta" asp-action="Details" asp-route-id="@item.Id"
                        class="card h-100 p-4 text-decoration-none text-reset d-flex flex-column justify-content-between">
+                        @if (!string.IsNullOrWhiteSpace(item.PortadaUrl))
+                        {
+                            @* Primera foto de la carpeta como portada *@
+                            <div class="ratio ratio-16x9 rounded-3 overflow-hidden mb-3" style="border: 1.5px solid var(--odyss-ink);">
+                                <img src="@item.PortadaUrl" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" />
+                            </div>
+                        }
                         <div>
                             <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
                                 <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-light p-3"
@@ -58,6 +113,19 @@
                             <div class="small text-muted text-truncate" title="@item.ViajeTitulo">
                                 <i class="bi bi-geo-alt me-1"></i>@item.ViajeTitulo
                             </div>
+                            @if (item.Anyo.HasValue || item.Paises.Any())
+                            {
+                                <div class="small text-muted text-truncate mt-1">
+                                    @if (item.Anyo is int a)
+                                    {
+                                        <span><i class="bi bi-calendar3 me-1"></i>@a</span>
+                                    }
+                                    @if (item.Paises.Any())
+                                    {
+                                        <span class="ms-2"><i class="bi bi-flag me-1"></i>@(string.Join(", ", item.Paises))</span>
+                                    }
+                                </div>
+                            }
                         </div>
 
                         <div class="mt-4 pt-3 border-top d-flex align-items-center justify-content-between small fw-semibold">
@@ -67,6 +135,15 @@
                     </a>
                 </div>
             }
+        </div>
+    }
+    else if (hayFiltro)
+    {
+        <div class="card p-5 text-center">
+            <i class="bi bi-search display-5 text-muted mb-3"></i>
+            <h2 class="h5 fw-bold mb-2">No hay carpetas con estos filtros</h2>
+            <p class="text-muted mb-3">Prueba con otro año u otro destino.</p>
+            <div><a asp-action="Index" class="btn btn-outline-dark rounded-pill px-4">Ver toda la galería</a></div>
         </div>
     }
     else

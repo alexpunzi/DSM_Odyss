@@ -116,4 +116,28 @@ public sealed partial class RecordatorioService : ServiceEntity<Recordatorio>
         await _repository.SaveAsync(entity);
     }
 
+    public async Task AsignarActividadAsync(int p_oid, int p_actividad_oid)
+    {
+        Recordatorio entity = await _repository.ReadAsync(p_oid)
+            ?? throw new ModelException("Recordatorio not found.");
+        ParadaActividad relatedEntity = await _unitOfWork.ParadaActividadRepository.ReadAsync(p_actividad_oid)
+            ?? throw new ModelException("ParadaActividad not found for Recordatorio.Actividad.");
+        entity.Actividad = relatedEntity;
+        await _repository.SaveAsync(entity);
+    }
+
+    public async Task DesasignarActividadAsync(int p_oid, int p_actividad_oid)
+    {
+        Recordatorio entity = await _repository.ReadAsync(p_oid)
+            ?? throw new ModelException("Recordatorio not found.");
+        ParadaActividad relatedEntity = await _unitOfWork.ParadaActividadRepository.ReadAsync(p_actividad_oid)
+            ?? throw new ModelException("ParadaActividad not found for Recordatorio.Actividad.");
+        if (entity.Actividad is null || !entity.Actividad.Equals(relatedEntity))
+        {
+            throw new ModelException("ParadaActividad is not related to Recordatorio.Actividad.");
+        }
+        entity.Actividad = null!;
+        await _repository.SaveAsync(entity);
+    }
+
 }

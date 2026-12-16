@@ -153,7 +153,10 @@ public partial class ViajeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(ViajeController_Create_POST_attributes) START*/
+    /*PROTECTED REGION ID(ViajeController_Create_POST_attributes) ENABLED START*/
+    // El formulario puede llevar hasta 20 fotos de 25 MB: se amplía el límite de tamaño de la petición.
+    [RequestSizeLimit(520L * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 520L * 1024 * 1024)]
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Create(DSM_Odyss.Web.ViewModels.ViajeViewModel model, int p_autor_oid)
     {
@@ -176,6 +179,7 @@ public partial class ViajeController : Controller
             !await IsOwnerOfCarpetaAsync(unitOfWork, carpetaId, autorId))
             return Forbid();
 
+        int? viajeCreadoId = null;   // para subir después las fotos del viaje
         await unitOfWork.BeginTransactionAsync("MVC.Viaje.Create");
         try
         {
@@ -190,6 +194,7 @@ public partial class ViajeController : Controller
                 model.Estado,
                 autorId
             );
+            viajeCreadoId = entity.Id;
 
             if (model.CarpetasId is int referenceCarpetas)
             {
@@ -278,13 +283,19 @@ public partial class ViajeController : Controller
                     horarioDt = fechaActividad.Add(parsedDt.TimeOfDay);
                 }
 
-                await paradaActividadService.CrearParadaActividadAsync(
+                var actividad = await paradaActividadService.CrearParadaActividadAsync(
                     act.Nombre!.Trim(),
                     act.Dia,
                     horarioDt,
                     false,
                     entity.Id
                 );
+
+                // Detalles y destino de la actividad (el servicio de crear no los recibe).
+                actividad.Detalles = string.IsNullOrWhiteSpace(act.Detalles) ? null : act.Detalles.Trim();
+                if (act.DestinoIndex is int indiceDestino && paradasDestinoCreadas.TryGetValue(indiceDestino, out var paradaDestinoId))
+                    actividad.ParadaDestino = await unitOfWork.ParadaDestinoRepository.ReadAsync(paradaDestinoId);
+                await unitOfWork.ParadaActividadRepository.SaveAsync(actividad);
             }
 
             await unitOfWork.CommitAsync();
@@ -301,8 +312,25 @@ public partial class ViajeController : Controller
             return View(model);
         }
 
-        return model.EsPublico
-            ? RedirectToAction("Details", "Cliente")
+        // Fotos elegidas en el formulario: se crea la carpeta del viaje con ellas y se abre la galería,
+        // que genera la portada (collage) a partir de la primera foto.
+        var fotos = Request.HasFormContentType ? Request.Form.Files.GetFiles("Fotos") : Array.Empty<IFormFile>();
+        if (fotos.Count > 0 && viajeCreadoId is int idViaje)
+        {
+            var (carpetaFotosId, descartados) = await GuardarFotosDelViajeAsync(idViaje, model.Titulo, fotos);
+            if (descartados.Count > 0)
+                TempData["CarpetaError"] = "No se subieron estos archivos: " + string.Join(", ", descartados) + ".";
+            if (carpetaFotosId is int idCarpeta)
+            {
+                TempData["CarpetaMensaje"] = "¡Viaje creado! Estas son sus fotos.";
+                return RedirectToAction("Details", "Carpeta", new { id = idCarpeta });
+            }
+        }
+
+        // Se abre el viaje recién creado (su botón "Volver" lleva a su lista: perfil o viajes privados).
+        TempData["Toast"] = "¡Viaje creado!";
+        return viajeCreadoId is int nuevoId
+            ? RedirectToAction(nameof(Details), new { id = nuevoId })
             : RedirectToAction(nameof(Index));
     /*PROTECTED REGION END*/
     }
@@ -377,20 +405,26 @@ public partial class ViajeController : Controller
             }
 
             await service.ModifierViajeDefaultAsync(entity);
+
+            // Destinos y actividades del formulario (manual: Controllers/manual/ViajeController.Manual.cs).
+            await ReemplazarDestinosYActividadesAsync(unitOfWork, entity, model);
+
             await unitOfWork.CommitAsync();
         }
         catch (Exception error)
         {
             await unitOfWork.RollbackAsync();
             if (error is OperationCanceledException) throw;
-            _logger.LogError(error, "Could not save the record and its lines.");
+            _logger.LogError(error, "No se pudo guardar el viaje con sus destinos y actividades.");
             ModelState.AddModelError(string.Empty, error is DSM_Odyss.Application.Exceptions.ModelException
                 ? error.Message
                 : "No se han podido guardar el viaje y sus destinos.");
             return View(model);
         }
 
-        return RedirectToAction(nameof(Index));
+        TempData["Toast"] = "Cambios guardados.";
+        // Vuelve al detalle del viaje para ver los cambios.
+        return RedirectToAction(nameof(Details), new { id });
     /*PROTECTED REGION END*/
     }
 
@@ -597,8 +631,26 @@ public partial class ViajeController : Controller
                 Value = item.Id.ToString(),
                 Text = $"Collage #{item.Id} ({item.FechaCreacion:yyyy-MM-dd})"
             }).ToList();
+        // Catálogo de destinos ordenado por país y ciudad, agrupado por país (optgroup).
+        // Se excluyen los datos de ejemplo que genera HARIA ("Sample ...").
+        var gruposPais = new Dictionary<string, Microsoft.AspNetCore.Mvc.Rendering.SelectListGroup>(StringComparer.OrdinalIgnoreCase);
         var optionsDestinos = (await unitOfWork.DestinoRepository.ReadAllAsync())
-            .Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = item.Id.ToString(), Text = $"{item.Ciudad} ({item.Pais})" }).ToList();
+            .Where(item => !(item.Pais ?? string.Empty).StartsWith("Sample", StringComparison.OrdinalIgnoreCase)
+                        && !(item.Ciudad ?? string.Empty).StartsWith("Sample", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(item => item.Pais, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(item => item.Ciudad, StringComparer.CurrentCultureIgnoreCase)
+            .Select(item =>
+            {
+                var pais = string.IsNullOrWhiteSpace(item.Pais) ? "Sin especificar" : item.Pais.Trim();
+                if (!gruposPais.TryGetValue(pais, out var grupo))
+                    gruposPais[pais] = grupo = new Microsoft.AspNetCore.Mvc.Rendering.SelectListGroup { Name = pais };
+                return new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+                {
+                    Value = item.Id.ToString(),
+                    Text = string.IsNullOrWhiteSpace(item.Ciudad) ? pais : item.Ciudad.Trim(),
+                    Group = grupo
+                };
+            }).ToList();
 
         model.CarpetasOptions = options0;
         model.CollagesOptions = options1;

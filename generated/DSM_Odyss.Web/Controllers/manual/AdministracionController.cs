@@ -17,7 +17,9 @@ using DSM_Odyss.Web.ViewModels;
 
 namespace DSM_Odyss.Web.Controllers;
 
-[Authorize(Roles = HariaWebAuthentication.RolAdministrador)]
+// Solo para el rol Administrador. Es como [Authorize(Roles = "Administrador")], pero sin sesión
+// lleva al inicio de sesión de administración (no al de clientes) y con sesión de cliente da 403.
+[AccesoAdministrador]
 public sealed class AdministracionController : Controller
 {
     private readonly IUnitOfWorkFactory _unitOfWorkFactory;
@@ -81,6 +83,17 @@ public sealed class AdministracionController : Controller
         return Url.IsLocalUrl(model.ReturnUrl)
             ? LocalRedirect(model.ReturnUrl!)
             : RedirectToAction(nameof(Index));
+    }
+
+    // Cerrar sesión del administrador: vuelve a su propio inicio de sesión (no al de clientes).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
+    {
+        await Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions.SignOutAsync(
+            HttpContext, Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
+        HttpContext.Session.ClearClasses();
+        return RedirectToAction(nameof(Login));
     }
 
     // ===================== Panel: estadísticas globales =====================
@@ -237,13 +250,20 @@ public sealed class AdministracionController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BorrarUsuario(int id)
     {
+        // Se borra la cuenta con todos sus datos, igual que cuando el usuario borra su propia cuenta.
+        await using var uow = _unitOfWorkFactory.Create();
+        var cliente = await uow.ClienteRepository.ReadAsync(id);
+        if (cliente is null) return NotFound();
+        await uow.BeginTransactionAsync("Admin.BorrarUsuario");
         try
         {
-            await _clienteService.BorrarClienteAsync(id);
+            await BorradoCompleto.BorrarCuentaAsync(uow, cliente);
+            await uow.CommitAsync();
             TempData["Toast"] = "Cuenta de usuario eliminada.";
         }
         catch (Exception ex)
         {
+            await uow.RollbackAsync();
             _logger.LogError(ex, "No se pudo borrar el cliente {Id}.", id);
             TempData["AdminError"] = "No se ha podido eliminar la cuenta.";
         }
@@ -428,13 +448,21 @@ public sealed class AdministracionController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BorrarViaje(int id, string? q)
     {
+        // Se borra con todo lo que depende de él (actividades, reseñas, carpeta...).
+        await using var uow = _unitOfWorkFactory.Create();
+        var viaje = await uow.ViajeRepository.ReadAsync(id);
+        if (viaje is null) return NotFound();
+        var autor = (await uow.ClienteRepository.ReadAllAsync()).FirstOrDefault(c => c.Viajes.Any(v => v.Id == id));
+        await uow.BeginTransactionAsync("Admin.BorrarViaje");
         try
         {
-            await _viajeService.BorrarViajeAsync(id);
+            await BorradoCompleto.BorrarViajeAsync(uow, viaje, autor);
+            await uow.CommitAsync();
             TempData["Toast"] = "Viaje eliminado.";
         }
         catch (Exception ex)
         {
+            await uow.RollbackAsync();
             _logger.LogError(ex, "No se pudo borrar el viaje {Id}.", id);
             TempData["AdminError"] = "No se ha podido eliminar el viaje.";
         }
@@ -514,4 +542,28 @@ public sealed class AdministracionController : Controller
         EstadoViaje.enCurso => "En curso",
         _ => "Finalizado"
     };
+}
+
+/// <summary>Filtro de autorización del panel de administración (ver comentario del controlador).</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public sealed class AccesoAdministradorAttribute : Attribute, Microsoft.AspNetCore.Mvc.Filters.IAuthorizationFilter
+{
+    public void OnAuthorization(Microsoft.AspNetCore.Mvc.Filters.AuthorizationFilterContext context)
+    {
+        // Las acciones con [AllowAnonymous] (el Login) quedan abiertas.
+        if (context.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any()) return;
+
+        var usuario = context.HttpContext.User;
+        if (usuario.IsInRole(HariaWebAuthentication.RolAdministrador)) return;
+
+        if (usuario.Identity?.IsAuthenticated != true)
+        {
+            var volver = context.HttpContext.Request.Path + context.HttpContext.Request.QueryString;
+            context.Result = new RedirectToActionResult("Login", "Administracion", new { returnUrl = volver.ToString() });
+        }
+        else
+        {
+            context.Result = new ForbidResult();
+        }
+    }
 }

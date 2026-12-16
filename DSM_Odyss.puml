@@ -258,6 +258,8 @@ package "ModeloDeDominio_Odyss" {
     +enviarNotificacion(p_oid: long <<oid>>): void <<Custom>>
     +asignarTarea(p_oid: long <<oid>>, p_tarea_oid: long <<oid>>): void <<Relationer>> RecordatorioTarea.tarea
     +desasignarTarea(p_oid: long <<oid>>, p_tarea_oid: long <<oid>>): void <<Unrelationer>> RecordatorioTarea.tarea
+    +asignarActividad(p_oid: long <<oid>>, p_actividad_oid: long <<oid>>): void <<Relationer>> RecordatorioActividad.actividad
+    +desasignarActividad(p_oid: long <<oid>>, p_actividad_oid: long <<oid>>): void <<Unrelationer>> RecordatorioActividad.actividad
   }
 
   class Checklist <<AggregateRoot>> {
@@ -322,5 +324,6 @@ package "ModeloDeDominio_Odyss" {
   Checklist "checklist\n1" --> "tareas\n0..*" Tarea : ChecklistTarea
   Cliente "destinatario\n1" --> "recordatorios\n0..*" Recordatorio : ClienteRecordatorio
   Recordatorio "recordatorio\n0..1" --> "tarea\n0..1" Tarea : RecordatorioTarea
+  Recordatorio "recordatorios\n0..*" --> "actividad\n0..1" ParadaActividad : RecordatorioActividad
 }
 @enduml

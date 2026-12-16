@@ -84,7 +84,7 @@
                         </ul>
                         <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-2 mt-2 mt-xl-0">
                             <span class="badge rounded-pill text-bg-dark px-3 py-2 align-self-start align-self-xl-center"><i class="bi bi-shield-lock me-1"></i>Administrador</span>
-                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                            <form asp-controller="Administracion" asp-action="Logout" method="post" class="m-0">
                                 <button type="submit" class="btn btn-cerrar-sesion btn-sm rounded-pill px-3 w-100" title="Cerrar sesión">
                                     <i class="bi bi-box-arrow-right"></i>
                                     <span class="d-xl-none ms-1">Cerrar sesión</span>
@@ -122,8 +122,9 @@
                             }
                         </ul>
 
-                        @* Buscador de viajes integrado en el header *@
-                        <form asp-controller="Home" asp-action="Index" method="get" class="d-flex my-2 my-xl-0 me-xl-3" role="search">
+                        @* Buscador de viajes integrado en el header (solo en escritorio: en el menú
+                           desplegable del móvil no se muestra; en el móvil está en la página de Inicio) *@
+                        <form asp-controller="Home" asp-action="Index" method="get" class="d-none d-xl-flex my-2 my-xl-0 me-xl-3" role="search">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text bg-white border-end-0 rounded-start-pill">
                                     <i class="bi bi-search" style="color: var(--odyss-ink);"></i>

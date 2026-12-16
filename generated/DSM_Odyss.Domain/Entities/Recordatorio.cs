@@ -14,6 +14,7 @@ public partial class Recordatorio
     public virtual TipoAviso TipoAviso { get; set; }
     public virtual bool Enviado { get; set; }
     public virtual Tarea? Tarea { get; set; }
+    public virtual ParadaActividad? Actividad { get; set; }
 
     private bool HasDefaultIdentity() => EqualityComparer<int>.Default.Equals(Id, default);
 

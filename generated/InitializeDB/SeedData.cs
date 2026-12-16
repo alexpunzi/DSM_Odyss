@@ -1230,6 +1230,24 @@ public static class SeedData
             await recordatorioService.CrearRecordatorioDeClienteAsync("Inscribirse en la conferencia de Chicago", "Precio reducido hasta final de mes", hoy.AddDays(12), hoy.AddDays(12).AddHours(9), TipoAviso.alarma, false, alex.Id);
             await recordatorioService.CrearRecordatorioDeClienteAsync("Recoger el coche de alquiler en Estrasburgo", string.Empty, hoy.AddDays(0), hoy.AddDays(0).AddHours(10), TipoAviso.alarma, false, alex.Id);
 
+            // ---------- 15. Recordatorios vinculados a una actividad del viaje (CU-11) ----------
+            var todasActividades = await uow.ParadaActividadRepository.ReadAllAsync();
+            async Task RecordatorioDeActividadAsync(Cliente cliente, Viaje viaje, string nombreActividad, string titulo, string detalles, int horasAntes, TipoAviso tipo)
+            {
+                var actividad = todasActividades.FirstOrDefault(a => a.Viaje != null && a.Viaje.Id == viaje.Id && a.Nombre == nombreActividad);
+                if (actividad is null) return;
+                var aviso = actividad.Horario.AddHours(-horasAntes);
+                var recordatorio = await recordatorioService.CrearRecordatorioDeClienteAsync(titulo, detalles, aviso.Date, aviso, tipo, false, cliente.Id);
+                recordatorio.Actividad = actividad;
+                await uow.RecordatorioRepository.SaveAsync(recordatorio);
+            }
+
+            await RecordatorioDeActividadAsync(alex, berlin.Viaje, "Ponencia", "Repasar la presentación", "Ensayar en voz alta y llevar el portátil cargado", 24, TipoAviso.alarma);
+            await RecordatorioDeActividadAsync(aitana, londres.Viaje, "Musical en el West End", "Recoger las entradas del musical", "En la taquilla, con el DNI", 3, TipoAviso.notificacion);
+            await RecordatorioDeActividadAsync(aitana, s_tailandia.Viaje, "Gran Palacio", "Ropa para el Gran Palacio", "Hombros y rodillas tapados", 12, TipoAviso.notificacion);
+            await RecordatorioDeActividadAsync(juana, s_tanzania.Viaje, "Safari en el Serengeti", "Preparar la mochila del safari", "Prismáticos, crema solar y repelente", 24, TipoAviso.notificacion);
+            await RecordatorioDeActividadAsync(trinity, s_nzelanda.Viaje, "Milford Sound", "Confirmar el crucero por Milford Sound", "Mirar la previsión del tiempo", 48, TipoAviso.alarma);
+
             // ---------- 8. Fotos de las carpetas (y portada) ----------
             // Igual que en la web: se sube una foto a la carpeta del viaje y con ella se genera el collage,
             // que es la portada. Las fotos están en DSM_Odyss.Web/App_Data/uploads (seed-*.jpg).

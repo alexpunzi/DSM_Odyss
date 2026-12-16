@@ -26,6 +26,7 @@ public class PerfilResenaItem
 {
     public int Id { get; set; }
     public string TituloViaje { get; set; } = string.Empty;
+    public int? ViajeId { get; set; }                         // para enlazar al viaje reseñado
     public string Autor { get; set; } = string.Empty;        // quién escribió la reseña
     public int? AutorId { get; set; }                         // para enlazar a su perfil
     public int Puntuacion { get; set; }                       // de 0 a 5

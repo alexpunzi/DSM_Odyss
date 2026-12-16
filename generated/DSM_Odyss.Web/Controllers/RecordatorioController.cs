@@ -98,6 +98,26 @@ public partial class RecordatorioController : Controller
             Enviado = false
         };
 
+        // CU-11: si se llega desde una actividad del viaje (?actividad=ID), el recordatorio
+        // ya sale vinculado a ella, con su nombre y el día anterior a la actividad.
+        if (int.TryParse(Request.Query["actividad"].ToString(), out var actividadId) && await this.EsMiActividadAsync(actividadId))
+        {
+            await using var uowActividad = _formUnitOfWorkFactory.Create();
+            var actividad = await uowActividad.ParadaActividadRepository.ReadAsync(actividadId);
+            if (actividad is not null)
+            {
+                model.ActividadId = actividad.Id;
+                model.Titulo = actividad.Nombre;
+                ViewData["VolverViajeId"] = actividad.Viaje?.Id;
+                var aviso = actividad.Horario.AddDays(-1);
+                if (aviso > DateTime.Now)
+                {
+                    model.Fecha = aviso.Date;
+                    model.Hora = aviso.Date.AddHours(aviso.TimeOfDay == TimeSpan.Zero ? 9 : aviso.Hour).AddMinutes(aviso.Minute);
+                }
+            }
+        }
+
         await LoadFormOptionsAsync(model);
         return View(model);
     /*PROTECTED REGION END*/
@@ -123,6 +143,15 @@ public partial class RecordatorioController : Controller
         if (model.TareaId is int selectedTarea &&
             !model.TareaOptions.Any(option => option.Value == Convert.ToString(selectedTarea, System.Globalization.CultureInfo.InvariantCulture)))
             ModelState.AddModelError("TareaId", "Selecciona un registro existente de Tarea.");
+        if (model.ActividadId is int selectedActividad &&
+            !model.ActividadOptions.Any(option => option.Value == Convert.ToString(selectedActividad, System.Globalization.CultureInfo.InvariantCulture)))
+            ModelState.AddModelError("ActividadId", "Selecciona una actividad de tus viajes.");
+
+        // CU-11: si se vino desde un viaje, al terminar (o al cancelar) se vuelve a él.
+        int? volverViajeId = int.TryParse(Request.Form["volverViajeId"].ToString(), out var viajeOrigen) && await this.EsMiViajeAsync(viajeOrigen)
+            ? viajeOrigen
+            : null;
+        ViewData["VolverViajeId"] = volverViajeId;
 
 
 
@@ -136,6 +165,8 @@ public partial class RecordatorioController : Controller
             var entity = await service.CrearRecordatorioDeClienteAsync(model.Titulo, model.Detalles ?? string.Empty, model.Fecha, model.Hora, model.TipoAviso, model.Enviado, clienteId);
             entity.Tarea = model.TareaId is int referenceTarea
                 ? await unitOfWork.TareaRepository.ReadAsync(referenceTarea) ?? throw new InvalidOperationException("El registro seleccionado de Tarea ya no existe.") : null!;
+            entity.Actividad = model.ActividadId is int referenceActividad
+                ? await unitOfWork.ParadaActividadRepository.ReadAsync(referenceActividad) ?? throw new InvalidOperationException("La actividad seleccionada ya no existe.") : null;
 
             await service.ModifierRecordatorioDefaultAsync(entity);
 
@@ -150,7 +181,10 @@ public partial class RecordatorioController : Controller
             return View(model);
         }
 
-        return RedirectToAction(nameof(Index));
+        TempData["Toast"] = "Recordatorio creado.";
+        return volverViajeId is int idViaje
+            ? RedirectToAction("Details", "Viaje", new { id = idViaje })
+            : RedirectToAction(nameof(Index));
     /*PROTECTED REGION END*/
     }
 
@@ -190,6 +224,9 @@ public partial class RecordatorioController : Controller
         if (model.TareaId is int selectedTarea &&
             !model.TareaOptions.Any(option => option.Value == Convert.ToString(selectedTarea, System.Globalization.CultureInfo.InvariantCulture)))
             ModelState.AddModelError("TareaId", "Selecciona un registro existente de Tarea.");
+        if (model.ActividadId is int selectedActividad &&
+            !model.ActividadOptions.Any(option => option.Value == Convert.ToString(selectedActividad, System.Globalization.CultureInfo.InvariantCulture)))
+            ModelState.AddModelError("ActividadId", "Selecciona una actividad de tus viajes.");
 
 
 
@@ -202,6 +239,8 @@ public partial class RecordatorioController : Controller
             await service.ModificarRecordatorioAsync(id, model.Titulo, model.Detalles ?? string.Empty, model.Fecha, model.Hora, model.TipoAviso, model.Enviado);
             entity.Tarea = model.TareaId is int referenceTarea
                 ? await unitOfWork.TareaRepository.ReadAsync(referenceTarea) ?? throw new InvalidOperationException("El registro seleccionado de Tarea ya no existe.") : null!;
+            entity.Actividad = model.ActividadId is int referenceActividad
+                ? await unitOfWork.ParadaActividadRepository.ReadAsync(referenceActividad) ?? throw new InvalidOperationException("La actividad seleccionada ya no existe.") : null;
 
             await service.ModifierRecordatorioDefaultAsync(entity);
 
@@ -298,6 +337,38 @@ public partial class RecordatorioController : Controller
     /*PROTECTED REGION END*/
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    /*PROTECTED REGION ID(RecordatorioController_AsignarActividad_POST_attributes) START*/
+    /*PROTECTED REGION END*/
+    public async Task<IActionResult> AsignarActividad(int p_oid, int p_actividad_oid)
+    {
+    /*PROTECTED REGION ID(RecordatorioController_AsignarActividad_POST_body) ENABLED START*/
+        // Seguridad: el recordatorio y la actividad tienen que ser del usuario.
+        if (!await EsMiRecordatorioAsync(p_oid) || !await this.EsMiActividadAsync(p_actividad_oid)) return Forbid();
+
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        await _recordatorioService.AsignarActividadAsync(p_oid, p_actividad_oid);
+        return NoContent();
+    /*PROTECTED REGION END*/
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    /*PROTECTED REGION ID(RecordatorioController_DesasignarActividad_POST_attributes) START*/
+    /*PROTECTED REGION END*/
+    public async Task<IActionResult> DesasignarActividad(int p_oid, int p_actividad_oid)
+    {
+    /*PROTECTED REGION ID(RecordatorioController_DesasignarActividad_POST_body) ENABLED START*/
+        // Seguridad: el recordatorio y la actividad tienen que ser del usuario.
+        if (!await EsMiRecordatorioAsync(p_oid) || !await this.EsMiActividadAsync(p_actividad_oid)) return Forbid();
+
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        await _recordatorioService.DesasignarActividadAsync(p_oid, p_actividad_oid);
+        return NoContent();
+    /*PROTECTED REGION END*/
+    }
+
     /*PROTECTED REGION ID(RecordatorioController_method_LoadFormOptionsAsync_DSMOdyssWebViewModelsRecordatorioViewModel) START*/
     private async Task LoadFormOptionsAsync(DSM_Odyss.Web.ViewModels.RecordatorioViewModel model)
     {
@@ -319,6 +390,28 @@ public partial class RecordatorioController : Controller
             Value = item.Value,
             Text = item.Text
         }).ToList();
+
+        // CU-11: solo se pueden vincular actividades de mis viajes, agrupadas por viaje
+        // (primero los que no han terminado). "Día N · hora · nombre".
+        var gruposViaje = new Dictionary<int, Microsoft.AspNetCore.Mvc.Rendering.SelectListGroup>();
+        model.ActividadOptions = (yo?.Viajes ?? new List<DSM_Odyss.Domain.Entities.Viaje>())
+            .OrderBy(v => v.FechaFin.Date < DateTime.Today)
+            .ThenBy(v => v.FechaInicio)
+            .SelectMany(v => v.Paradas
+                .OrderBy(a => a.Dia).ThenBy(a => a.Horario)
+                .Select(a =>
+                {
+                    if (!gruposViaje.TryGetValue(v.Id, out var grupo))
+                        gruposViaje[v.Id] = grupo = new Microsoft.AspNetCore.Mvc.Rendering.SelectListGroup { Name = v.Titulo };
+                    var hora = a.Horario.TimeOfDay == TimeSpan.Zero ? "" : " · " + a.Horario.ToString("HH:mm");
+                    return new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+                    {
+                        Value = Convert.ToString(a.Id, System.Globalization.CultureInfo.InvariantCulture),
+                        Text = $"Día {a.Dia}{hora} · {a.Nombre}",
+                        Group = grupo
+                    };
+                }))
+            .ToList();
 
     }
     /*PROTECTED REGION END*/

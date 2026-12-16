@@ -32,6 +32,14 @@ public sealed class RecordatorioViewModel : IValidatableObject
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever, UIHint("HariaAssociationLabel"), Display(Name = "Tarea")]
     public string? TareaLabel { get; set; }
 
+    [UIHint("HariaAssociation")]
+    [Display(Name = "Actividad")]
+    public int? ActividadId { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever, Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
+    public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ActividadOptions { get; set; } = new();
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever, UIHint("HariaAssociationLabel"), Display(Name = "Actividad")]
+    public string? ActividadLabel { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         foreach (var result in ValidateAdditional(validationContext)) yield return result;
@@ -39,7 +47,11 @@ public sealed class RecordatorioViewModel : IValidatableObject
     /*PROTECTED REGION END*/
 
     /*PROTECTED REGION ID(RecordatorioViewModel_manual) ENABLED START*/
-    // Add custom properties and validation here.
+    // CU-11: viaje de la actividad vinculada (para enlazarlo desde el detalle del recordatorio).
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public int? ActividadViajeId { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public string? ActividadViajeTitulo { get; set; }
     private IEnumerable<ValidationResult> ValidateAdditional(ValidationContext validationContext)
     {
         yield break;

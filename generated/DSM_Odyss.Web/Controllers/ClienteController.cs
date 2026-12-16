@@ -304,7 +304,28 @@ public partial class ClienteController : Controller
         if (!this.EsElUsuarioConectado(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.ClienteViewModel());
-        await _clienteService.BorrarClienteAsync(id);
+
+        // Borra la cuenta con todos sus datos (viajes, reseñas, checklists...): manual BorradoCompleto.cs.
+        var unitOfWorkFactory = HttpContext.RequestServices.GetRequiredService<DSM_Odyss.Application.Abstractions.IUnitOfWorkFactory>();
+        await using (var unitOfWork = unitOfWorkFactory.Create())
+        {
+            var cliente = await unitOfWork.ClienteRepository.ReadAsync(id);
+            if (cliente is null) return NotFound();
+            await unitOfWork.BeginTransactionAsync("MVC.Cliente.BorrarCuenta");
+            try
+            {
+                await BorradoCompleto.BorrarCuentaAsync(unitOfWork, cliente);
+                await unitOfWork.CommitAsync();
+            }
+            catch (Exception error)
+            {
+                await unitOfWork.RollbackAsync();
+                if (error is OperationCanceledException) throw;
+                _logger.LogError(error, "No se pudo borrar la cuenta {ClienteId}.", id);
+                ModelState.AddModelError(string.Empty, "No se ha podido borrar la cuenta. Inténtalo de nuevo.");
+                return View("Delete", ClienteAssembler.ToViewModel(cliente));
+            }
+        }
 
         // La cuenta ya no existe: se cierra la sesión.
         await Microsoft.AspNetCore.Authentication.AuthenticationHttpContextExtensions.SignOutAsync(

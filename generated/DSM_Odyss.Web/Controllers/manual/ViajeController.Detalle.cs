@@ -18,36 +18,13 @@ public partial class ViajeController
         var viaje = cliente?.Viajes.FirstOrDefault(v => v.Id == id);
         if (cliente is null || viaje is null) return Forbid();   // no existe o no es tuyo
 
-        var carpeta = viaje.Carpetas;
-        var collage = viaje.Collages;
+        var eraPublico = viaje.EsPublico;
 
         await unitOfWork.BeginTransactionAsync("MVC.Viaje.Borrar");
         try
         {
-            // 1. Lo que depende del viaje.
-            foreach (var actividad in viaje.Paradas.ToList())
-                await unitOfWork.ParadaActividadRepository.DeleteAsync(actividad);
-            foreach (var parada in viaje.ParadasDestino.ToList())
-                await unitOfWork.ParadaDestinoRepository.DeleteAsync(parada);
-            foreach (var resena in viaje.Resenas.ToList())
-                await unitOfWork.ResenaRepository.DeleteAsync(resena);
-
-            // 2. Quitarlo de la lista de viajes del autor y borrarlo.
-            cliente.Viajes.Remove(viaje);
-            await unitOfWork.ClienteRepository.SaveAsync(cliente);
-            await unitOfWork.ViajeRepository.DeleteAsync(viaje);
-
-            // 3. Su carpeta (con sus archivos) y su collage.
-            if (carpeta is not null)
-            {
-                // El mapping generado no borra en cascada: primero los archivos de la carpeta.
-                foreach (var archivo in carpeta.Multimedia.ToList())
-                    await unitOfWork.MultimediaRepository.DeleteAsync(archivo);
-                carpeta.Multimedia.Clear();
-                await unitOfWork.CarpetaRepository.DeleteAsync(carpeta);
-            }
-            if (collage is not null) await unitOfWork.CollageRepository.DeleteAsync(collage);
-
+            // Borra el viaje con todo lo que depende de él (manual: BorradoCompleto.cs).
+            await BorradoCompleto.BorrarViajeAsync(unitOfWork, viaje, cliente);
             await unitOfWork.CommitAsync();
         }
         catch (Exception error)
@@ -60,7 +37,8 @@ public partial class ViajeController
         }
 
         // Vuelve a la lista de donde venía el viaje.
-        return viaje.EsPublico
+        TempData["Toast"] = "Viaje borrado.";
+        return eraPublico
             ? RedirectToAction("Details", "Cliente")
             : RedirectToAction(nameof(Index));
     }
@@ -120,6 +98,41 @@ public partial class ViajeController
             if (error is OperationCanceledException) throw;
             _logger.LogError(error, "No se pudo guardar la reseña del viaje {ViajeId}.", id);
             TempData["ResenaError"] = "No se ha podido publicar la reseña. Inténtalo de nuevo.";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // POST /Viaje/BorrarMiResena/5?resenaId=7 — el autor de una reseña la quita desde el detalle del viaje.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BorrarMiResena(int id, int resenaId)
+    {
+        if (!int.TryParse(User.Identity?.Name, out var clienteId)) return Challenge();
+
+        await using var unitOfWork = _formUnitOfWorkFactory.Create();
+        var cliente = await unitOfWork.ClienteRepository.ReadAsync(clienteId);
+        var viaje = await unitOfWork.ViajeRepository.ReadAsync(id);
+        var resena = cliente?.Resenas.FirstOrDefault(r => r.Id == resenaId);
+        if (cliente is null || viaje is null || resena is null) return Forbid();   // no existe o no es tuya
+
+        await unitOfWork.BeginTransactionAsync("MVC.Viaje.BorrarMiResena");
+        try
+        {
+            viaje.Resenas.Remove(resena);
+            cliente.Resenas.Remove(resena);
+            await unitOfWork.ViajeRepository.SaveAsync(viaje);
+            await unitOfWork.ClienteRepository.SaveAsync(cliente);
+            await unitOfWork.ResenaRepository.DeleteAsync(resena);
+            await unitOfWork.CommitAsync();
+            TempData["ResenaOk"] = "Has quitado tu reseña.";
+        }
+        catch (Exception error)
+        {
+            await unitOfWork.RollbackAsync();
+            if (error is OperationCanceledException) throw;
+            _logger.LogError(error, "No se pudo borrar la reseña {ResenaId}.", resenaId);
+            TempData["ResenaError"] = "No se ha podido quitar la reseña. Inténtalo de nuevo.";
         }
 
         return RedirectToAction(nameof(Details), new { id });

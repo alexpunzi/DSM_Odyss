@@ -44,6 +44,13 @@ public partial class CarpetaController : Controller
     /*PROTECTED REGION ID(CarpetaController_Index_GET_body) ENABLED START*/
         if (!TryGetCurrentClientId(out var clientId)) return Challenge();
 
+        // CU-08: la galería se puede filtrar por año del viaje y por destino (país o ciudad).
+        // La firma generada no recibe parámetros: llegan por la URL (?anyo=2025&destino=Italia).
+        int? anyoFiltro = int.TryParse(Request.Query["anyo"].ToString(), out var anyoPedido) ? anyoPedido : null;
+        string? destinoFiltro = string.IsNullOrWhiteSpace(Request.Query["destino"].ToString())
+            ? null
+            : Request.Query["destino"].ToString().Trim();
+
         await using var unitOfWork = _unitOfWorkFactory.Create();
         var client = await unitOfWork.ClienteRepository.ReadAsync(clientId);
         if (client is null) return Forbid();
@@ -63,20 +70,58 @@ public partial class CarpetaController : Controller
             .ToHashSet();
 
         var entities = await unitOfWork.CarpetaRepository.ReadAllAsync();
-        var model = entities
+        var todas = entities
             .Where(carpeta => carpetasPropias.Contains(carpeta.Id) || carpetasCompartidas.Contains(carpeta.Id))
             .Select(carpeta =>
             {
                 viajePorCarpeta.TryGetValue(carpeta.Id, out var viaje);
+                var paradas = viaje?.ParadasDestino.Where(p => p.Destino != null).ToList() ?? new List<ParadaDestino>();
+                var fotos = carpeta.Multimedia
+                    .Where(m => m.Tipo == TipoMultimedia.foto && !string.IsNullOrWhiteSpace(m.RutaArchivo))
+                    .OrderBy(m => m.FechaSubida)
+                    .ToList();
                 return new DSM_Odyss.Web.ViewModels.CarpetaViewModel
                 {
                     Id = carpeta.Id,
                     Nombre = carpeta.Nombre,
                     TotalArchivos = carpeta.Multimedia.Count,
+                    TotalFotos = fotos.Count,
                     ViajeId = viaje?.Id ?? 0,
-                    ViajeTitulo = viaje?.Titulo ?? "Carpeta compartida"
+                    ViajeTitulo = viaje?.Titulo ?? "Carpeta compartida",
+                    Anyo = viaje?.FechaInicio.Year,
+                    FechaInicio = viaje?.FechaInicio,
+                    Paises = paradas.Select(p => p.Destino.Pais.Trim()).Where(p => p.Length > 0)
+                        .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                    Ciudades = paradas.Select(p => (p.Destino.Ciudad ?? string.Empty).Trim()).Where(c => c.Length > 0)
+                        .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                    PortadaUrl = fotos.Count > 0 ? Url.Action(nameof(Media), "Carpeta", new { id = fotos[0].Id }) : null
                 };
             })
+            .OrderByDescending(item => item.FechaInicio ?? DateTime.MinValue)
+            .ToList();
+
+        // Opciones de los filtros: años y destinos de las carpetas que puede ver el usuario.
+        ViewData["AnyosGaleria"] = todas.Where(c => c.Anyo.HasValue).Select(c => c.Anyo!.Value)
+            .Distinct().OrderByDescending(y => y).ToList();
+        ViewData["DestinosGaleria"] = todas
+            .SelectMany(c => c.Paises.Select(p => (Pais: p, Ciudades: c.Ciudades)))
+            .GroupBy(x => x.Pais, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => (Pais: g.Key, Ciudades: todas
+                .Where(c => c.Paises.Contains(g.Key, StringComparer.OrdinalIgnoreCase))
+                .SelectMany(c => c.Ciudades)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(c => c, StringComparer.CurrentCultureIgnoreCase)
+                .ToList()))
+            .ToList();
+        ViewData["AnyoFiltro"] = anyoFiltro;
+        ViewData["DestinoFiltro"] = destinoFiltro;
+
+        var model = todas
+            .Where(c => anyoFiltro is null || c.Anyo == anyoFiltro)
+            .Where(c => destinoFiltro is null
+                || c.Paises.Contains(destinoFiltro, StringComparer.OrdinalIgnoreCase)
+                || c.Ciudades.Contains(destinoFiltro, StringComparer.OrdinalIgnoreCase))
             .ToList();
 
         return View(model);

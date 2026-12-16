@@ -416,6 +416,9 @@ ConceptualModel DSM_Odyss {
             public enviarNotificacion::Custom (p_oid : OID -> Recordatorio) : Void; 
             public asignarTarea::Relationer -> RecordatorioTarea.tarea (p_oid : OID -> Recordatorio, p_tarea_oid : OID -> Tarea) : Void;
             public desasignarTarea::Unrelationer -> RecordatorioTarea.tarea (p_oid : OID -> Recordatorio, p_tarea_oid : OID -> Tarea) : Void;
+            // CU-11: un recordatorio puede ir vinculado a una actividad concreta de un viaje.
+            public asignarActividad::Relationer -> RecordatorioActividad.actividad (p_oid : OID -> Recordatorio, p_actividad_oid : OID -> ParadaActividad) : Void;
+            public desasignarActividad::Unrelationer -> RecordatorioActividad.actividad (p_oid : OID -> Recordatorio, p_actividad_oid : OID -> ParadaActividad) : Void;
             //public asignarCliente::Relationer -> RecordatorioCliente.recordatorios (p_oid : OID -> Recordatorio, p_clientes_oid : List<OID -> Cliente>) : Void;
         }
     };
@@ -622,6 +625,13 @@ ConceptualModel DSM_Odyss {
     {
         => navigable tarea (0, 1);
         <= recordatorio (0, 1);
+    };
+
+    // CU-11: recordatorio vinculado a una actividad del viaje (una actividad puede tener varios).
+    Association RecordatorioActividad (Recordatorio - ParadaActividad)
+    {
+        => navigable actividad (0, 1);
+        <= recordatorios (0, *);
     };
     
 }

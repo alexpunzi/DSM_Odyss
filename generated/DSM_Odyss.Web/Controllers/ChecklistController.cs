@@ -188,7 +188,8 @@ public partial class ChecklistController : Controller
             ModelState.AddModelError(string.Empty, "No se ha podido guardar el registro. Inténtalo de nuevo.");
             return View(model);
         }
-        return RedirectToAction(nameof(Index));
+        TempData["Toast"] = "Checklist guardada.";
+        return RedirectToAction(nameof(Details), new { id });
     /*PROTECTED REGION END*/
     }
 

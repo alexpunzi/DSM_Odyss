@@ -241,6 +241,17 @@ public partial class ParadaActividadController : Controller
         if (!await this.EsMiActividadAsync(id)) return Forbid();
 
         if (!ModelState.IsValid) return View("Delete", new DSM_Odyss.Web.ViewModels.ParadaActividadViewModel());
+
+        // CU-11: los recordatorios de la actividad se quedan, pero sin actividad.
+        await using (var uowRecordatorios = _formUnitOfWorkFactory.Create())
+        {
+            foreach (var recordatorio in (await uowRecordatorios.RecordatorioRepository.ReadAllAsync())
+                         .Where(r => r.Actividad is not null && r.Actividad.Id == id))
+            {
+                recordatorio.Actividad = null;
+                await uowRecordatorios.RecordatorioRepository.SaveAsync(recordatorio);
+            }
+        }
         await _paradaActividadService.BorrarParadaActividadAsync(id);
         return RedirectToAction(nameof(Index));
     /*PROTECTED REGION END*/
