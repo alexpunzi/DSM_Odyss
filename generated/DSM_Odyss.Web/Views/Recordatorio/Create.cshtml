@@ -1,0 +1,155 @@
+@model DSM_Odyss.Web.ViewModels.RecordatorioViewModel
+@using DSM_Odyss.Domain.Enums
+
+@{
+    ViewData["Title"] = "Nuevo recordatorio";
+}
+
+<style>
+    .odyss-tipo-aviso .btn {
+        border: 1.5px solid var(--odyss-ink);
+        border-radius: .75rem;
+        color: var(--odyss-ink);
+        background-color: #fff;
+        transition: all .15s ease;
+    }
+    .odyss-tipo-aviso .btn:hover {
+        background-color: var(--odyss-bg);
+    }
+    .odyss-tipo-aviso .btn-check:checked + .btn {
+        background-color: var(--odyss-ink);
+        border-color: var(--odyss-ink);
+        color: var(--odyss-bg);
+    }
+    .odyss-tipo-aviso .btn-check:checked + .btn i {
+        color: var(--odyss-primary);
+    }
+</style>
+
+<div class="py-2">
+
+    @* Botón volver *@
+    <div class="mb-4">
+        <a asp-action="Index"
+           class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+            <i class="bi bi-chevron-left"></i>
+            <span>Recordatorios</span>
+        </a>
+    </div>
+
+    @* Cabecera en ancho completo *@
+    <div class="mb-4">
+        <h1 class="h2 fw-bold mb-1">Nuevo recordatorio</h1>
+        <p class="text-muted mb-0">Programa una notificación o alarma para que no se te olvide ningún detalle de tu itinerario.</p>
+    </div>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert-danger py-2 small mb-4" role="alert"></div>
+        }
+
+        @* Un recordatorio nuevo siempre empieza sin enviar *@
+        <input type="hidden" name="Enviado" value="false" />
+
+        <div class="row g-4 align-items-start mb-4">
+
+            @* Columna izquierda (7 cols): Título, detalles y tarea vinculada *@
+            <div class="col-12 col-lg-7">
+                <div class="card p-4 d-flex flex-column gap-3">
+                    <h2 class="h5 fw-bold mb-1"><i class="bi bi-pencil-square me-2" style="color: var(--odyss-primary);"></i>Contenido del aviso</h2>
+
+                    <div>
+                        <label asp-for="Titulo" class="form-label small fw-semibold mb-1">Título del recordatorio</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-bookmark"></i></span>
+                            <input asp-for="Titulo" class="form-control" placeholder="Ej. Hacer check-in del vuelo, Confirmar reserva..." />
+                        </div>
+                        <span asp-validation-for="Titulo" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Detalles" class="form-label small fw-semibold mb-1">Detalles</label>
+                        <textarea asp-for="Detalles" rows="4" class="form-control"
+                                  placeholder="Añade notas, dirección, código de reserva o qué necesitas llevar..."></textarea>
+                        <span asp-validation-for="Detalles" class="text-danger small"></span>
+                    </div>
+
+                    @if (Model.TareaOptions.Any())
+                    {
+                        <div>
+                            <label asp-for="TareaId" class="form-label small fw-semibold mb-1">Vincular a una tarea (opcional)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-check2-square"></i></span>
+                                <select asp-for="TareaId" asp-items="Model.TareaOptions" class="form-select">
+                                    <option value="">Sin tarea asociada</option>
+                                </select>
+                            </div>
+                            <span asp-validation-for="TareaId" class="text-danger small"></span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @* Columna derecha (5 cols): Fecha, hora y tipo de aviso *@
+            <div class="col-12 col-lg-5">
+                <div class="card p-4 d-flex flex-column gap-3">
+                    <h2 class="h5 fw-bold mb-1"><i class="bi bi-clock me-2" style="color: var(--odyss-primary);"></i>Programación y tipo</h2>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-7">
+                            <label asp-for="Fecha" class="form-label small fw-semibold mb-1">
+                                <i class="bi bi-calendar-event me-1"></i>Fecha
+                            </label>
+                            <input asp-for="Fecha" type="date" class="form-control" />
+                            <span asp-validation-for="Fecha" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12 col-sm-5">
+                            <label asp-for="Hora" class="form-label small fw-semibold mb-1">
+                                <i class="bi bi-clock me-1"></i>Hora
+                            </label>
+                            <input asp-for="Hora" type="time" value="@Model.Hora.ToString("HH:mm")" class="form-control" />
+                            <span asp-validation-for="Hora" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label small fw-semibold mb-2">Tipo de aviso</label>
+                        <div class="odyss-tipo-aviso row g-2">
+                            <div class="col-6">
+                                <input type="radio" class="btn-check" asp-for="TipoAviso" value="@TipoAviso.notificacion" id="tipo-notificacion" />
+                                <label class="btn w-100 py-3 text-center" for="tipo-notificacion">
+                                    <i class="bi bi-bell d-block fs-4 mb-1"></i>
+                                    <span class="small fw-semibold">Notificación</span>
+                                </label>
+                            </div>
+                            <div class="col-6">
+                                <input type="radio" class="btn-check" asp-for="TipoAviso" value="@TipoAviso.alarma" id="tipo-alarma" />
+                                <label class="btn w-100 py-3 text-center" for="tipo-alarma">
+                                    <i class="bi bi-alarm d-block fs-4 mb-1"></i>
+                                    <span class="small fw-semibold">Alarma</span>
+                                </label>
+                            </div>
+                        </div>
+                        <span asp-validation-for="TipoAviso" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        @* Botones inferiores *@
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Index" class="btn btn-outline-dark rounded-pill px-4">Cancelar</a>
+            <button type="submit" class="btn btn-primary rounded-pill px-4">Crear recordatorio</button>
+        </div>
+    </form>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

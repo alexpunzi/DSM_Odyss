@@ -1,0 +1,129 @@
+@model IEnumerable<DSM_Odyss.Web.ViewModels.DestinoViewModel>
+@using System.Text.Json
+@using DSM_Odyss.Web.Controllers
+
+@{
+    ViewData["Title"] = "Mi mapa desbloqueado";
+    // Puntos del mapa (país, ciudad, coordenadas y viaje). Se calculan en Controllers/manual/DestinoController.Mapa.cs
+    var puntos = ViewData["PuntosMapa"] as List<DestinoController.PuntoMapa> ?? new List<DestinoController.PuntoMapa>();
+    var puntosJson = JsonSerializer.Serialize(puntos, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    // Resumen por país para la columna derecha: nº de viajes distintos y nº de ciudades
+    var resumenPaises = puntos
+        .GroupBy(p => p.Pais, StringComparer.OrdinalIgnoreCase)
+        .Select(g => new
+        {
+            Pais = g.First().Pais,
+            Viajes = g.Select(p => p.ViajeId).Distinct().Count(),
+            Ciudades = g.Where(p => !string.IsNullOrWhiteSpace(p.Ciudad)).Select(p => p.Ciudad!).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            Realizado = g.Any(p => p.Realizado)
+        })
+        .OrderByDescending(x => x.Viajes).ThenBy(x => x.Pais)
+        .ToList();
+    var totalCiudades = puntos.Where(p => !string.IsNullOrWhiteSpace(p.Ciudad))
+        .Select(p => p.Ciudad!).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+}
+
+<div class="py-2">
+
+    @await Component.InvokeAsync("PerfilCabecera", new { pestana = "mapa" })
+
+    <section class="mt-4" aria-labelledby="mapa-destinos-titulo">
+        <div class="mb-4">
+            <h1 id="mapa-destinos-titulo" class="h3 fw-semibold mb-1">Mi mapa de viajes</h1>
+            <p class="text-muted small mb-0">Tu mapa se va coloreando con cada viaje. Pulsa un país o una ciudad para ver los viajes relacionados.</p>
+        </div>
+
+        <div class="row g-4 align-items-start">
+            @* COLUMNA IZQUIERDA (8 cols): Mapa mundial ampliado *@
+            <div class="col-12 col-lg-8">
+                <div class="card p-3">
+                    <div class="destination-map-widget" data-destination-map="profile"
+                         data-country-map-url="@Url.Content("~/data/world-countries.geojson")"
+                         data-trip-url="@Url.Action("Details", "Viaje")/">
+                        <div class="destination-map-canvas rounded-3 border" role="application" aria-label="Mapa mundial con los países y ciudades de tus viajes"></div>
+
+                        @* Leyenda del coloreado progresivo *@
+                        <ul class="map-legend list-unstyled d-flex flex-wrap gap-3 small mt-3 mb-2" aria-label="Leyenda del mapa">
+                            <li><span class="map-legend-swatch" style="background: #fdb99d;"></span>1 viaje</li>
+                            <li><span class="map-legend-swatch" style="background: var(--odyss-primary);"></span>2 viajes</li>
+                            <li><span class="map-legend-swatch" style="background: var(--odyss-danger);"></span>3 o más</li>
+                            <li><span class="map-legend-swatch" style="background: var(--odyss-info);"></span>Planificado</li>
+                            <li><span class="map-legend-dot"></span>Ciudad visitada</li>
+                        </ul>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <p class="destination-map-status small text-muted mb-0" aria-live="polite">Cargando mapa de países...</p>
+                            <span class="small text-muted">Mapa vectorial de países: Natural Earth.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* COLUMNA DERECHA (4 cols): Resumen y listado de países *@
+            <div class="col-12 col-lg-4">
+                <div class="card p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h2 class="h5 fw-semibold mb-0">Países desbloqueados</h2>
+                        <span class="badge rounded-pill text-bg-dark fs-6">@Model.Count()</span>
+                    </div>
+
+                    @if (!Model.Any())
+                    {
+                        <p class="text-muted small mb-0">Aún no tienes países en tus viajes. Cuando añadas destinos, aparecerán aquí marcados en el mapa.</p>
+                    }
+                    else
+                    {
+                        <div class="row g-2 text-center mb-3">
+                            <div class="col-6">
+                                <div class="map-mini-stat"><strong>@Model.Count()</strong><span>@(Model.Count() == 1 ? "país" : "países")</span></div>
+                            </div>
+                            <div class="col-6">
+                                <div class="map-mini-stat"><strong>@totalCiudades</strong><span>@(totalCiudades == 1 ? "ciudad" : "ciudades")</span></div>
+                            </div>
+                        </div>
+
+                        <ul class="visually-hidden" data-map-countries>
+                            @foreach (var destino in Model)
+                            {
+                                <li data-country="@destino.Pais"></li>
+                            }
+                        </ul>
+
+                        <ul class="list-unstyled mb-0 map-country-list" aria-label="Países de tus viajes">
+                            @foreach (var pais in resumenPaises)
+                            {
+                                <li class="d-flex align-items-start gap-2 py-2">
+                                    <i class="bi bi-geo-alt-fill mt-1 @(pais.Realizado ? "text-odyss-primary" : "text-odyss-info")"></i>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="fw-semibold">@pais.Pais</div>
+                                        @if (pais.Ciudades.Any())
+                                        {
+                                            <div class="small text-muted text-truncate">@string.Join(", ", pais.Ciudades)</div>
+                                        }
+                                    </div>
+                                    <span class="badge rounded-pill text-bg-light">@pais.Viajes @(pais.Viajes == 1 ? "viaje" : "viajes")</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+@* Datos para el mapa (los lee wwwroot/js/destination-map.js) *@
+<script type="application/json" id="mapa-puntos">@Html.Raw(puntosJson)</script>
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="" />
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    <script src="~/js/destination-map.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,120 @@
+@model DSM_Odyss.Web.ViewModels.ChecklistViewModel
+
+@{
+    ViewData["Title"] = "Detalles de checklist";
+    var totalTareas = Model.Tareas?.Count ?? 0;
+    var completadas = Model.Tareas?.Count(t => t.Completada) ?? 0;
+    var porcentaje = totalTareas > 0 ? (int)Math.Round((double)completadas * 100 / totalTareas) : 0;
+}
+
+<div class="py-2">
+    @{ ViewData["TopBarActiva"] = "checklist"; }
+    <partial name="_TopBar" />
+
+    @* Botón volver al listado *@
+    <div class="mb-4">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2">
+            <i class="bi bi-chevron-left"></i>
+            <span>Volver a mis checklists</span>
+        </a>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        @* COLUMNA IZQUIERDA: Cabecera, progreso y acciones *@
+        <div class="col-12 col-lg-5">
+            <h1 class="h3 fw-bold mb-2" style="color: var(--odyss-ink);">@Model.Nombre</h1>
+            <p class="text-muted mb-3">Marca las tareas a medida que las vayas completando para llevar el control de tus preparativos.</p>
+
+            <div class="border rounded-3 p-3 bg-light small text-muted mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold text-dark">Progreso de la lista</span>
+                    <span class="fw-semibold text-dark">@completadas / @totalTareas (@porcentaje%)</span>
+                </div>
+                <div class="progress mb-2" style="height: 8px;">
+                    <div class="progress-bar bg-dark" role="progressbar" style="width: @porcentaje%;"
+                         aria-valuenow="@porcentaje" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <p class="mb-0" style="font-size: .78rem;">Los cambios al marcar o desmarcar cada casilla se guardan automáticamente.</p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-dark rounded-pill px-4 fw-medium">
+                    <i class="bi bi-pencil me-1"></i>Editar lista
+                </a>
+                @if (Model.Tareas != null && Model.Tareas.Any())
+                {
+                    <button type="button" class="btn btn-outline-danger rounded-pill px-3"
+                            data-bs-toggle="modal" data-bs-target="#modalVaciarChecklist">
+                        <i class="bi bi-trash3 me-1"></i>Vaciar lista
+                    </button>
+                }
+            </div>
+        </div>
+
+        @* COLUMNA DERECHA: Caja principal con las tareas *@
+        <div class="col-12 col-lg-7">
+            @if (TempData["ChecklistMensaje"] is string mensajeChecklist)
+            {
+                <div class="alert alert-success py-2 small">@mensajeChecklist</div>
+            }
+
+            <div class="card border shadow-sm mb-3" style="border-radius: 12px; border-color: var(--odyss-muted) !important; min-height: 400px;">
+                <div class="card-body p-4 d-flex flex-column">
+
+                    @* Cabecera de la tarjeta: icono lista + Nombre de la lista *@
+                    <div class="d-flex align-items-center gap-2 mb-4 pb-2 border-bottom">
+                        <i class="bi bi-list-ul fs-4 text-dark"></i>
+                        <span class="fw-semibold px-1" style="font-size: 1.15rem; color: var(--odyss-ink);">@Model.Nombre</span>
+                    </div>
+
+                    @* Listado de tareas: la casilla usa la operación custom cambiarEstadoTarea *@
+                    <div class="d-flex flex-column gap-3 ps-2">
+                        @if (Model.Tareas != null && Model.Tareas.Any())
+                        {
+                            @foreach (var tarea in Model.Tareas)
+                            {
+                                <form asp-controller="Tarea" asp-action="CambiarEstadoTarea" method="post" class="d-flex align-items-center gap-3 border-bottom border-light pb-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="p_oid" value="@tarea.Id" />
+                                    <input type="hidden" name="p_completada" value="@(tarea.Completada ? "false" : "true")" />
+                                    <input type="checkbox" class="form-check-input mt-0 border-dark"
+                                           style="width: 1.2em; height: 1.2em; cursor: pointer;" title="Marcar como hecha"
+                                           @(tarea.Completada ? "checked" : "") onchange="this.form.submit()" />
+                                    <span class="@(tarea.Completada ? "text-decoration-line-through text-muted" : "text-dark")">
+                                        @tarea.Descripcion
+                                    </span>
+                                </form>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted small mb-0">No hay tareas registradas en esta lista.</p>
+                        }
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ===== Confirmación para vaciar la lista (customTransaction vaciarChecklist) ===== *@
+<div class="modal fade" id="modalVaciarChecklist" tabindex="-1" aria-labelledby="modalVaciarChecklistTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 14px;">
+            <div class="modal-body p-4 text-center">
+                <i class="bi bi-exclamation-triangle text-danger" style="font-size: 2.5rem;"></i>
+                <h2 class="h5 fw-semibold mt-2" id="modalVaciarChecklistTitulo">¿Vaciar "@Model.Nombre"?</h2>
+                <p class="small text-muted mb-0">Se borrarán todas las tareas de la lista. La lista se conserva.</p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center pt-0 pb-4">
+                <button type="button" class="btn btn-outline-dark btn-sm px-4" data-bs-dismiss="modal">Cancelar</button>
+                <form asp-controller="Checklist" asp-action="VaciarChecklist" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="p_oid" value="@Model.Id" />
+                    <button type="submit" class="btn btn-danger btn-sm px-4">Vaciar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

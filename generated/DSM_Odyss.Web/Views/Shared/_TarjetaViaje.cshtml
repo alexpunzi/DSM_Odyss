@@ -1,0 +1,25 @@
+@model DSM_Odyss.Web.ViewModels.ViajePopularItemViewModel
+@* Tarjeta de un viaje público (Home y página de un destino): portada, título y autor. *@
+<div class="col">
+    <div class="card h-100 shadow-sm border rounded-4 position-relative">
+        <div class="tarjeta-viaje-portada bg-light d-flex align-items-center justify-content-center rounded-top-4 overflow-hidden">
+            @if (!string.IsNullOrWhiteSpace(Model.ImagenUrl))
+            {
+                <img src="@Model.ImagenUrl" alt="@Model.Titulo" class="w-100 h-100 object-fit-cover" />
+            }
+            else
+            {
+                <i class="bi bi-image text-muted fs-1"></i>
+            }
+        </div>
+        <div class="card-body p-3">
+            <h6 class="card-title fw-bold mb-1 text-truncate">@Model.Titulo</h6>
+            <p class="card-text text-muted small mb-0 text-truncate d-flex align-items-center gap-1">
+                <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(Model.AutorId, Model.AutorFoto, 20, Model.AutorNombre)" />
+                @* z-2 para quedar por encima del enlace que cubre la tarjeta (stretched-link) *@
+                <span class="text-truncate position-relative z-2"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(Model.AutorId, Model.AutorNombre, false)" /></span>
+            </p>
+            <a asp-controller="Viaje" asp-action="Details" asp-route-id="@Model.Id" class="stretched-link"></a>
+        </div>
+    </div>
+</div>

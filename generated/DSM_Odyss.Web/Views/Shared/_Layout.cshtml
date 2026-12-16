@@ -1,0 +1,175 @@
+@using DSM_Odyss.Web.Utils.Security
+@using DSM_Odyss.Web.ViewModels
+@{
+    // Opción del menú activa según la página actual (controlador y acción de la ruta).
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var rutaId = ViewContext.RouteData.Values["id"]?.ToString();
+    var consultas = new[] { "Consultas", "ViajesPorEstado", "ViajesPublicos", "PorPais", "ConNombre", "PorViaje", "Pendientes",
+        "ConMultimedia", "ConTareas", "ConRecordatoriosActivos", "ConViajesPublicos", "DelAnyo", "PaisesColoreados",
+        "DelTipo", "ConPuntuacionMinima", "PorEstado" };
+    bool esConsulta = consultas.Contains(accion);
+    bool Es(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase);
+    var activaInicio = Es("Home") && (accion == "Index" || accion == "Destino");
+    var activaConsultas = esConsulta;
+    var activaChecklists = !esConsulta && (Es("Checklist") || Es("Tarea"));
+    var activaNotificaciones = !esConsulta && Es("Recordatorio");
+    var activaCrear = Es("Viaje") && accion == "Create";
+    // Mi perfil: mi página de perfil (sin id o con el mío) y sus pestañas.
+    var activaPerfil = !esConsulta && (
+        (Es("Cliente") && (string.IsNullOrEmpty(rutaId) || rutaId == User.Identity?.Name)) ||
+        Es("Estadisticas") || (Es("Viaje") && accion == "Index") || (Es("Destino") && accion == "Index") ||
+        (Es("Carpeta") && accion == "Index") || (Es("Resena") && accion == "Index"));
+    var clienteSesion = Context.Session.GetUser<ClienteViewModel>();
+    var nombreMostrar = !string.IsNullOrWhiteSpace(clienteSesion?.User)
+        ? $"@{clienteSesion.User}"
+        : (!string.IsNullOrWhiteSpace(clienteSesion?.Nombre) ? clienteSesion.Nombre : "Mi perfil");
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="var(--odyss-bg)" />
+    <title>@ViewData["Title"] · Odyss</title>
+    @* Icono de la pestaña (logo de Odyss) *@
+    <link rel="icon" href="~/img/odyss-favicon.ico" sizes="any" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="~/img/odyss-icon-180.png" sizes="180x180" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/img/odyss-icon-180.png" asp-append-version="true" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/DSM_Odyss.Web.styles.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-xl navbar-light border-bottom" aria-label="Navegación principal">
+            <div class="container">
+                @* Marca / Logo *@
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" style="color: var(--odyss-ink);" asp-controller="Home" asp-action="Index">
+                    <img src="~/img/odyss-logo.png" alt="" width="44" height="44" asp-append-version="true" />
+                    <span>Odyss</span>
+                </a>
+
+                @* Botón de 3 barras cuando la pantalla es estrecha *@
+                <button class="navbar-toggler toggler-odyss" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation"
+                        aria-controls="mainNavigation" aria-expanded="false" aria-label="Mostrar u ocultar navegación">
+                    <i class="bi bi-list icono-abrir"></i>
+                    <i class="bi bi-x-lg icono-cerrar"></i>
+                </button>
+
+                @* Contenido desplegable *@
+                <div class="collapse navbar-collapse" id="mainNavigation">
+
+                    @* Enlaces principales *@
+                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
+                        <li class="nav-item">
+                            <a class="nav-link @(activaInicio ? "active" : "")" aria-current="@(activaInicio ? "page" : null)" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house me-1"></i>Inicio
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(activaConsultas ? "active" : "")" aria-current="@(activaConsultas ? "page" : null)" asp-controller="Home" asp-action="Consultas">
+                                <i class="bi bi-funnel me-1"></i>Consultas
+                            </a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(activaChecklists ? "active" : "")" aria-current="@(activaChecklists ? "page" : null)" asp-controller="Checklist" asp-action="Index">
+                                    <i class="bi bi-check2-square me-1"></i>Checklists
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(activaNotificaciones ? "active" : "")" aria-current="@(activaNotificaciones ? "page" : null)" asp-controller="Recordatorio" asp-action="Index">
+                                    <i class="bi bi-bell me-1"></i>Notificaciones
+                                </a>
+                            </li>
+                        }
+                    </ul>
+
+                    @* Buscador de viajes integrado en el header *@
+                    <form asp-controller="Home" asp-action="Index" method="get" class="d-flex my-2 my-xl-0 me-xl-3" role="search">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0 rounded-start-pill">
+                                <i class="bi bi-search" style="color: var(--odyss-ink);"></i>
+                            </span>
+                            <input type="text" name="q" value="@ViewData["BusquedaViajes"]"
+                                   class="form-control border-start-0 bg-white"
+                                   placeholder="Buscar viajes..." aria-label="Buscar viajes" />
+                            <button class="btn btn-outline-secondary border-start-0 rounded-end-pill" type="submit" title="Buscar">
+                                <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    @* Acciones de usuario a la derecha *@
+                    <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-2 mt-2 mt-xl-0">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a asp-controller="Viaje" asp-action="Create"
+                               class="btn btn-crear-viaje btn-sm rounded-pill px-3 @(activaCrear ? "active" : "")" aria-current="@(activaCrear ? "page" : null)">
+                                <i class="bi bi-plus-lg me-1"></i>Crear viaje
+                            </a>
+
+                            <a asp-controller="Cliente" asp-action="Details" asp-route-id="@User.Identity?.Name"
+                               class="btn btn-outline-secondary btn-perfil btn-sm rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1 @(activaPerfil ? "active" : "")" title="Mi perfil" aria-current="@(activaPerfil ? "page" : null)">
+                                @* Foto de perfil; si el usuario no tiene, la imagen falla y se muestra el icono *@
+                                <img src="@Url.Action("Foto", "Cliente", new { id = User.Identity?.Name })" alt=""
+                                     class="rounded-circle object-fit-cover" style="width: 20px; height: 20px;"
+                                     onerror="this.nextElementSibling.classList.remove('d-none'); this.remove();" />
+                                <i class="bi bi-person d-none"></i>@nombreMostrar
+                            </a>
+
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                <button type="submit" class="btn btn-cerrar-sesion btn-sm rounded-pill px-3 w-100" title="Cerrar sesión">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                    <span class="d-xl-none ms-1">Cerrar sesión</span>
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="btn btn-primary btn-sm rounded-pill px-3" asp-controller="Account" asp-action="Login">
+                                Iniciar sesión
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container flex-grow-1 py-4">
+        @RenderBody()
+    </main>
+
+    <footer class="py-3 mt-auto">
+        @* En una sola fila también en el móvil: copyright a la izquierda y privacidad a la derecha *@
+        <div class="container d-flex justify-content-between align-items-center gap-2 small">
+            <span>&copy; @DateTime.Now.Year Odyss</span>
+            <a asp-controller="Home" asp-action="Privacy" style="color: var(--odyss-ink);">Privacidad</a>
+        </div>
+    </footer>
+
+    @* Toast / Snackbar (guía de estilo): mensaje breve abajo de la pantalla tras una acción.
+       Cualquier acción puede mostrarlo poniendo TempData["Toast"] = "texto". *@
+    @if (TempData["Toast"] is string toast)
+    {
+        <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
+            <div class="toast odyss-toast align-items-center" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="4500">
+                <div class="d-flex align-items-center gap-2 p-3">
+                    <i class="bi bi-check-circle-fill fs-5 text-odyss-info"></i>
+                    <div class="flex-grow-1">@toast</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

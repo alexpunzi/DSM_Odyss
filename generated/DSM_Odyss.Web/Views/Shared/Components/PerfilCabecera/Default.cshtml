@@ -1,0 +1,136 @@
+@model DSM_Odyss.Web.ViewModels.PerfilCabeceraViewModel
+
+
+<style>
+    .perfil-avatar {
+        width: 72px; height: 72px; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 2px solid var(--odyss-ink); border-radius: 50%;
+        font-size: 2.4rem; color: inherit;
+        overflow: hidden;
+    }
+    .perfil-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .perfil-avatar-wrap { position: relative; flex-shrink: 0; }
+    .perfil-avatar-camara {
+        position: absolute; right: -4px; bottom: -4px;
+        width: 28px; height: 28px; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 50%; font-size: .8rem;
+    }
+    .perfil-campana {
+        position: relative;
+        width: 40px; height: 40px;
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+    .perfil-campana-globo {
+        position: absolute; top: -4px; right: -4px;
+        min-width: 18px; height: 18px; padding: 0 4px;
+        border-radius: 9px; background: var(--odyss-danger); color: #fff; border: 1.5px solid #fff;
+        font-size: .65rem; font-weight: 700; line-height: 18px; text-align: center;
+    }
+</style>
+
+@* Volver: desde Mi galería → Home; desde cualquier otra página del perfil → Mi galería *@
+<div class="mb-3">
+    @if (Model.EsOtroUsuario)
+    {
+        @* Perfil de otro usuario: volver a la página anterior (o al inicio si se entró directamente) *@
+        <a asp-controller="Home" asp-action="Index" onclick="if (history.length > 1) { history.back(); return false; }"
+           class="btn btn-outline-secondary rounded-circle p-2" title="Volver">
+            <i class="bi bi-chevron-left fs-5"></i>
+        </a>
+    }
+    else if (Model.PestanaActiva == "galeria")
+    {
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary rounded-circle p-2" title="Volver al inicio">
+            <i class="bi bi-chevron-left fs-5"></i>
+        </a>
+    }
+    else
+    {
+        <a asp-controller="Cliente" asp-action="Details" class="btn btn-outline-secondary rounded-circle p-2" title="Volver a mi perfil">
+            <i class="bi bi-chevron-left fs-5"></i>
+        </a>
+    }
+</div>
+
+@* Foto + nombre de usuario (+ nº de viajes y campana si no es compacta) *@
+<div class="d-flex align-items-center gap-3">
+    <div class="perfil-avatar-wrap">
+        @{ string? perfilId = Model.EsOtroUsuario ? Model.Id.ToString() : null; }
+        <a asp-controller="Cliente" asp-action="Details" asp-route-id="@perfilId" class="perfil-avatar text-decoration-none" title="@(Model.EsOtroUsuario ? "Perfil de " + Model.Username : "Mi perfil")">
+            @if (!string.IsNullOrWhiteSpace(Model.FotoUrl))
+            {
+                <img src="@Model.FotoUrl" alt="Foto de perfil de @Model.Username" />
+            }
+            else
+            {
+                <i class="bi bi-person"></i>
+            }
+        </a>
+        @if (!Model.Compacta && !Model.EsOtroUsuario)
+        {
+            <a asp-controller="Cliente" asp-action="CambiarFoto" class="perfil-avatar-camara btn btn-dark border border-2 border-white" title="Cambiar foto de perfil">
+                <i class="bi bi-camera"></i>
+            </a>
+        }
+    </div>
+    <div>
+        <div class="fs-5 fw-semibold">@@@Model.Username</div>
+        @if (Model.EsOtroUsuario)
+        {
+            <small class="text-muted">@Model.TotalViajes @(Model.TotalViajes == 1 ? "viaje público" : "viajes públicos")</small>
+        }
+        else if (!Model.Compacta)
+        {
+            <small class="text-muted">@Model.TotalViajes @(Model.TotalViajes == 1 ? "viaje" : "viajes")</small>
+        }
+    </div>
+
+    @if (Model.EsOtroUsuario && User.Identity?.IsAuthenticated == true)
+    {
+        @* RF-09: guardar a esta persona en mis contactos con un alias *@
+        <a asp-controller="Cliente" asp-action="Contactos" asp-route-q="@Model.Username"
+           class="btn btn-outline-secondary btn-sm rounded-pill px-3 ms-auto align-self-start" title="Añadir a mis contactos con un alias">
+            <i class="bi bi-person-heart me-1"></i><span class="d-none d-sm-inline">Añadir a contactos</span>
+        </a>
+    }
+
+    @if (!Model.Compacta && !Model.EsOtroUsuario)
+    {
+        @* Ajustes de la cuenta *@
+        <div class="dropdown ms-auto align-self-start">
+            <button type="button" class="btn btn-outline-secondary rounded-circle p-2" data-bs-toggle="dropdown" aria-expanded="false" title="Ajustes">
+                <i class="bi bi-gear fs-5"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item small" asp-controller="Cliente" asp-action="Contactos"><i class="bi bi-person-heart me-2"></i>Mis contactos y alias</a></li>
+                <li><a class="dropdown-item small" asp-controller="Cliente" asp-action="ConfigurarNotificaciones"><i class="bi bi-bell me-2"></i>Configurar notificaciones</a></li>
+                <li><a class="dropdown-item small" asp-controller="Cliente" asp-action="CambiarFoto"><i class="bi bi-camera me-2"></i>Cambiar foto de perfil</a></li>
+                <li><a class="dropdown-item small" asp-controller="Cliente" asp-action="CambiarPassword"><i class="bi bi-key me-2"></i>Cambiar contraseña</a></li>
+                <li><a class="dropdown-item small" asp-controller="Home" asp-action="Consultas"><i class="bi bi-funnel me-2"></i>Consultas y filtros</a></li>
+            </ul>
+        </div>
+
+        @* Campana → Notificaciones y recordatorios (M12) *@
+        <a asp-controller="Recordatorio" asp-action="Index"
+           class="perfil-campana btn btn-outline-secondary rounded-circle p-2 align-self-start"
+           title="Notificaciones y recordatorios">
+            <i class="bi bi-bell fs-5"></i>
+            @if (Model.NotificacionesPendientes > 0)
+            {
+                <span class="perfil-campana-globo">
+                    @(Model.NotificacionesPendientes > 9 ? "9+" : Model.NotificacionesPendientes.ToString())
+                </span>
+            }
+        </a>
+    }
+</div>
+
+<hr class="my-3" />
+
+@* Barra de pestañas (solo si la página indica una) *@
+@if (Model.PestanaActiva is not null && !Model.EsOtroUsuario)
+{
+    <partial name="_PerfilNav" model="Model.PestanaActiva" />
+}

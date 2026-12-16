@@ -1,0 +1,147 @@
+@model DSM_Odyss.Web.ViewModels.CompartirViajeViewModel
+@inject DSM_Odyss.Application.Abstractions.IUnitOfWorkFactory FabricaUow
+
+@{
+    // RF-09: alias que el usuario ha puesto a sus contactos (Mamá, Novio...). Ver Utils/Contactos/AliasContactos.cs
+    var misContactos = await DSM_Odyss.Web.Utils.Contactos.AliasContactos.DelUsuarioAsync(FabricaUow, User);
+    string? AliasDe(int id) => misContactos.TryGetValue(id, out var c) ? c.Alias : null;
+    ViewData["Title"] = "Compartir viaje";
+}
+
+<div class="py-2">
+
+    @* Barra superior: volver al viaje *@
+    <div class="mb-4">
+        <a asp-controller="Viaje" asp-action="Details" asp-route-id="@Model.ViajeId"
+           class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3">
+            <i class="bi bi-chevron-left"></i>
+            <span>Volver al viaje</span>
+        </a>
+    </div>
+
+    <div class="mb-4">
+        <span class="badge rounded-pill text-bg-light mb-2 px-3 py-1">Compartir itinerario</span>
+        <h1 class="h2 fw-bold mb-1 text-break">@Model.Titulo</h1>
+        <p class="text-muted mb-0">Busca a otros usuarios para darles acceso y gestiona quién puede verlo.</p>
+    </div>
+
+    @if (TempData["CompartirMsg"] is string mensaje)
+    {
+        <div class="alert alert-success py-2 small text-center">@mensaje</div>
+    }
+
+    @if (Model.EsPublico)
+    {
+        <div class="alert alert-light border py-2 small">
+            <i class="bi bi-globe me-1"></i>
+            Este viaje es público: ya lo puede ver cualquiera. Compartirlo sirve para que lo tengan en "Compartidos conmigo".
+        </div>
+    }
+
+    @* Diseño de escritorio en dos columnas: buscar usuarios a la izquierda, personas con acceso a la derecha *@
+    <div class="row g-4 align-items-start">
+    <div class="col-12 col-lg-6">
+    <section class="card">
+        <div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-plus me-2 text-odyss-primary"></i>Buscar usuarios</h2>
+
+            @* Buscador de usuarios *@
+            <form asp-controller="Viaje" asp-action="Compartir" asp-route-id="@Model.ViajeId" method="get" class="mb-3">
+                <label for="userSearch" class="form-label visually-hidden">Buscar usuarios</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input id="userSearch" name="q" value="@Model.Busqueda" class="form-control" placeholder="Buscar por usuario o nombre" minlength="2" />
+                    <button class="btn btn-outline-secondary" type="submit">Buscar</button>
+                </div>
+            </form>
+
+            @* Resultados de la búsqueda *@
+            @if (Model.ResultadosBusqueda.Count > 0)
+            {
+                <div class="list-group mb-3">
+                    @foreach (var usuario in Model.ResultadosBusqueda)
+                    {
+                        <form asp-controller="Viaje" asp-action="CompartirCon" method="post" class="list-group-item d-flex align-items-center gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="viajeId" value="@Model.ViajeId" />
+                            <input type="hidden" name="clienteId" value="@usuario.Id" />
+                            <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(usuario.Id, usuario.FotoPerfil, 32, usuario.Usuario)" />
+                            <div class="flex-grow-1" style="min-width: 0;">
+                                <div class="fw-semibold text-truncate"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(usuario.Id, usuario.Usuario)" />@if (AliasDe(usuario.Id) is string aliasU) { <span class="alias-chip ms-1">@aliasU</span> }</div>
+                                <div class="small text-body-secondary text-truncate">@usuario.NombreCompleto</div>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-dark">Compartir</button>
+                        </form>
+                    }
+                </div>
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+            {
+                <p class="small text-body-secondary">No se encontraron usuarios para esa búsqueda.</p>
+            }
+
+            @* RF-09: compartir en un clic con tus contactos (se muestran por su alias) *@
+            @{ var yaCompartidos = Model.Compartidos.Select(x => x.Id).ToHashSet(); }
+            @if (misContactos.Values.Any(c => !yaCompartidos.Contains(c.ContactoId)))
+            {
+                <h3 class="h6 fw-bold mt-3 mb-2"><i class="bi bi-person-heart me-1 text-odyss-primary"></i>Tus contactos</h3>
+                <div class="list-group">
+                    @foreach (var c in misContactos.Values.Where(c => !yaCompartidos.Contains(c.ContactoId)))
+                    {
+                        <form asp-controller="Viaje" asp-action="CompartirCon" method="post" class="list-group-item d-flex align-items-center gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="viajeId" value="@Model.ViajeId" />
+                            <input type="hidden" name="clienteId" value="@c.ContactoId" />
+                            <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(c.ContactoId, c.FotoPerfil, 32, c.Usuario)" />
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-semibold text-truncate"><span class="alias-chip me-1">@c.Alias</span><span class="small text-muted">@@@c.Usuario</span></div>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-dark">Compartir</button>
+                        </form>
+                    }
+                </div>
+            }
+            else if (!misContactos.Any())
+            {
+                <p class="small text-muted mt-3 mb-0"><i class="bi bi-lightbulb me-1"></i>Consejo: guarda a tu familia y amigos en <a asp-controller="Cliente" asp-action="Contactos">Mis contactos</a> con un alias para compartir más rápido.</p>
+            }
+
+        </div>
+    </section>
+    </div>
+
+    <div class="col-12 col-lg-6">
+    <section class="card mb-4">
+        <div class="card-body p-4">
+            @* Personas con acceso *@
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-people me-2 text-odyss-primary"></i>Personas con acceso</h2>
+            @if (Model.Compartidos.Count > 0)
+            {
+                <div class="list-group">
+                    @foreach (var compartido in Model.Compartidos)
+                    {
+                        <div class="list-group-item d-flex align-items-center gap-2">
+                            <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(compartido.Id, compartido.FotoPerfil, 24, compartido.Usuario)" />
+                            <span class="flex-grow-1 text-truncate"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(compartido.Id, compartido.Usuario)" />@if (AliasDe(compartido.Id) is string aliasC) { <span class="alias-chip ms-1">@aliasC</span> }</span>
+                            <span class="badge rounded-pill text-bg-light border">Solo ver</span>
+                            <form asp-controller="Viaje" asp-action="DejarDeCompartir" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="viajeId" value="@Model.ViajeId" />
+                                <input type="hidden" name="clienteId" value="@compartido.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Quitar a @compartido.Usuario">
+                                    <i class="bi bi-person-x"></i>
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="small text-body-secondary mb-0">Todavía no has compartido este viaje con nadie.</p>
+            }
+        </div>
+    </section>
+    </div>
+    </div>
+</div>

@@ -1,0 +1,803 @@
+/* Tipografía: la guía pide Gotham (fuente de pago). Si está instalada se usa;
+   si no, Plus Jakarta Sans (Google Fonts), que es geométrica y muy parecida. */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+    /* Paleta oficial Guía Estilística Odyss */
+    --odyss-primary: #fa855a;        /* Primario */
+    --odyss-primary-hover: #e56d42;
+    --odyss-primary-dark: #b8471f;   /* coral oscuro: texto coral legible sobre fondo claro */
+    --odyss-primary-soft: #fee3d8;   /* coral muy claro: fondos suaves */
+    --odyss-secondary: #ffde97;      /* Secundario */
+    --odyss-secondary-soft: #fff1d1;
+    --odyss-danger: #ca3537;         /* Énfasis 1 */
+    --odyss-danger-soft: #f8dcdc;
+    --odyss-info: #61c4db;           /* Énfasis 2 */
+    --odyss-info-dark: #1f7f94;
+    --odyss-info-soft: #dcf2f7;
+    --odyss-ink: #1a2526;            /* Texto principal */
+    --odyss-bg: #fff4ea;             /* Fondo y base */
+    --odyss-surface: #ffffff;
+    --odyss-surface-2: #fffaf5;      /* cajas interiores */
+    --odyss-shade: #f6e3d3;          /* crema algo más oscuro (pie de página, hover) */
+    --odyss-muted: #5f6a6b;          /* texto secundario (gris tinta, no gris azulado) */
+    --odyss-line: #ead8c8;           /* líneas suaves */
+    --odyss-shadow: 3px 3px 0 rgba(26, 37, 38, 0.12);
+    --odyss-shadow-hover: 5px 5px 0 rgba(26, 37, 38, 0.16);
+    --odyss-gradient: linear-gradient(90deg, #ca3537 0%, #fa855a 30%, #ffde97 62%, #61c4db 100%);
+
+    /* Sobrescritura de variables de Bootstrap 5: así todos los componentes usan la paleta */
+    --bs-body-bg: var(--odyss-bg);
+    --bs-body-color: var(--odyss-ink);
+    --bs-body-font-family: 'Gotham', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --bs-primary: var(--odyss-primary);
+    --bs-primary-rgb: 250, 133, 90;
+    --bs-secondary: var(--odyss-secondary);
+    --bs-secondary-rgb: 255, 222, 151;
+    --bs-success: var(--odyss-info);
+    --bs-success-rgb: 97, 196, 219;
+    --bs-info: var(--odyss-info);
+    --bs-info-rgb: 97, 196, 219;
+    --bs-warning: var(--odyss-secondary);
+    --bs-warning-rgb: 255, 222, 151;
+    --bs-danger: var(--odyss-danger);
+    --bs-danger-rgb: 202, 53, 55;
+    --bs-dark: var(--odyss-ink);
+    --bs-dark-rgb: 26, 37, 38;
+    --bs-light: var(--odyss-surface-2);
+    --bs-light-rgb: 255, 250, 245;
+    --bs-primary-text-emphasis: var(--odyss-primary-dark);
+    --bs-primary-bg-subtle: var(--odyss-primary-soft);
+    --bs-primary-border-subtle: #fbc2ad;
+    --bs-success-text-emphasis: var(--odyss-info-dark);
+    --bs-success-bg-subtle: var(--odyss-info-soft);
+    --bs-success-border-subtle: #a9dfeb;
+    --bs-info-text-emphasis: var(--odyss-info-dark);
+    --bs-info-bg-subtle: var(--odyss-info-soft);
+    --bs-info-border-subtle: #a9dfeb;
+    --bs-warning-text-emphasis: #7a5a12;
+    --bs-warning-bg-subtle: var(--odyss-secondary-soft);
+    --bs-warning-border-subtle: var(--odyss-secondary);
+    --bs-danger-text-emphasis: #8f2022;
+    --bs-danger-bg-subtle: var(--odyss-danger-soft);
+    --bs-danger-border-subtle: #e9a7a8;
+    --bs-secondary-color: var(--odyss-muted);
+    --bs-tertiary-bg: var(--odyss-surface-2);
+    --bs-secondary-bg: var(--odyss-shade);
+    --bs-border-color: var(--odyss-ink);
+    --bs-link-color: var(--odyss-ink);
+    --bs-link-color-rgb: 26, 37, 38;
+    --bs-link-hover-color: var(--odyss-primary-dark);
+    --bs-link-hover-color-rgb: 184, 71, 31;
+    --bs-focus-ring-color: rgba(250, 133, 90, 0.35);
+}
+
+/* Fondo base crema cálido en toda la app */
+body {
+    background-color: var(--odyss-bg) !important;
+    color: var(--odyss-ink) !important;
+    font-family: var(--bs-body-font-family);
+    font-size: 16px;
+}
+
+h1, .h1, h2, .h2, h3, .h3 {
+    font-family: var(--bs-body-font-family);
+    color: var(--odyss-ink);
+}
+
+h1, .h1 { font-size: 2rem; font-weight: 700; }     /* 32px */
+h2, .h2 { font-size: 1.5rem; font-weight: 700; }   /* 24px */
+h3, .h3 { font-size: 1.125rem; font-weight: 600; } /* 18px */
+
+/* Header y Footer integrados con la paleta */
+header .navbar {
+    background-color: var(--odyss-primary) !important;
+    border-bottom: 2px solid var(--odyss-ink) !important;
+}
+
+footer {
+    background-color: var(--odyss-shade) !important;
+    border-top: 2px solid var(--odyss-ink) !important;
+}
+
+/* Franja de color bajo la cabecera: el degradado "amanecer" de la portada de la guía */
+header.sticky-top::after {
+    content: "";
+    display: block;
+    height: 4px;
+    background: var(--odyss-gradient);
+}
+
+/* Tarjetas estilo cuaderno / mockup (borde tinta #1a2526 y sombra sólida sutil) */
+.card,
+.viaje-seccion {
+    background-color: var(--odyss-surface) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    border-radius: 14px !important;
+    box-shadow: 3px 3px 0px rgba(26, 37, 38, 0.12) !important;
+}
+
+/* Cajas interiores y datos rápidos */
+.viaje-dato,
+.campo-caja,
+.bg-light {
+    background-color: #fffaf5 !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    border-radius: 10px !important;
+}
+
+/* Inputs y selects con contorno marcado */
+.form-control,
+.form-select,
+.input-group-text {
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--odyss-primary) !important;
+    box-shadow: 0 0 0 0.2rem rgba(250, 133, 90, 0.25) !important;
+}
+
+/* Botones principales (Coral #fa855a) */
+.btn-dark,
+.btn-primary {
+    background-color: var(--odyss-primary) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+    font-weight: 600;
+    transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.btn-dark:hover,
+.btn-primary:hover {
+    background-color: var(--odyss-primary-hover) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+/* Botones secundarios / outline */
+.btn-outline-dark,
+.btn-outline-secondary {
+    background-color: var(--odyss-surface) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+    font-weight: 500;
+}
+
+.btn-outline-dark:hover,
+.btn-outline-secondary:hover {
+    background-color: var(--odyss-secondary) !important;
+    color: var(--odyss-ink) !important;
+}
+
+/* Botones de peligro (Énfasis 1: #ca3537) */
+.btn-danger,
+.btn-outline-danger:hover {
+    background-color: var(--odyss-danger) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: #ffffff !important;
+}
+
+/* Badges y etiquetas (Amarillo suave #ffde97 y Azul cielo #61c4db) */
+.badge.text-bg-light {
+    background-color: var(--odyss-secondary) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+}
+
+.badge.text-bg-dark {
+    background-color: var(--odyss-info) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+}
+
+/* Barra de progreso */
+.progress {
+    border: 1.5px solid var(--odyss-ink);
+    background-color: var(--odyss-surface);
+    border-radius: 999px;
+}
+
+.progress-bar {
+    background-color: var(--odyss-primary) !important;
+}
+/* =========================================================
+   Calendario interactivo de viaje (wwwroot/js/trip-calendar.js)
+   ========================================================= */
+.trip-cal {
+    background: #fffaf5;
+    border: 1.5px solid var(--odyss-ink);
+    border-radius: 12px;
+    padding: 12px;
+    user-select: none;
+}
+.trip-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.trip-cal-title { font-weight: 700; font-size: 0.95rem; }
+.trip-cal-nav {
+    width: 32px; height: 32px;
+    border: 1.5px solid var(--odyss-ink);
+    border-radius: 50%;
+    background: var(--odyss-surface);
+    color: var(--odyss-ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color .15s;
+}
+.trip-cal-nav:hover { background: var(--odyss-secondary); }
+.trip-cal-weekdays,
+.trip-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+}
+.trip-cal-weekdays span {
+    font-size: 0.72rem; font-weight: 700;
+    color: #6b7576; padding: 4px 0;
+}
+.trip-cal-grid { row-gap: 3px; }
+.trip-cal-day {
+    position: relative;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--odyss-ink);
+    font-size: 0.85rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 3px 0 0;
+    cursor: pointer;
+}
+.trip-cal-num {
+    width: 32px; height: 32px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    position: relative; z-index: 1;
+    transition: background-color .12s;
+}
+.trip-cal-day:hover .trip-cal-num { background: var(--odyss-shade); }
+.trip-cal-day:focus-visible { outline: none; }
+.trip-cal-day:focus-visible .trip-cal-num { outline: 2px solid var(--odyss-primary); outline-offset: 1px; }
+.trip-cal-day.is-past { color: #a3a9aa; }
+.trip-cal-day.is-today .trip-cal-num { box-shadow: inset 0 0 0 1.5px var(--odyss-ink); }
+
+/* franja del rango */
+.trip-cal-day.in-range::before {
+    content: "";
+    position: absolute; left: 0; right: 0; top: 3px; height: 32px;
+    background: var(--odyss-secondary);
+}
+.trip-cal-day.in-range.preview::before { background: repeating-linear-gradient(45deg, #ffeec7, #ffeec7 4px, #fff6e0 4px, #fff6e0 8px); }
+.trip-cal-day.is-start::before { left: 50%; }
+.trip-cal-day.is-end::before { right: 50%; }
+.trip-cal-day.is-start.is-end::before { display: none; }
+.trip-cal-day.in-range { font-weight: 600; color: var(--odyss-ink); }
+.trip-cal-day.is-start .trip-cal-num,
+.trip-cal-day.is-end .trip-cal-num {
+    background: var(--odyss-primary);
+    color: var(--odyss-ink);
+    font-weight: 700;
+    box-shadow: 0 0 0 1.5px var(--odyss-ink);
+}
+
+/* puntos de destino bajo el número */
+.trip-cal-marks {
+    position: absolute; bottom: 2px; left: 0; right: 0;
+    display: flex; justify-content: center; gap: 2px;
+    z-index: 2;
+}
+.trip-cal-marks i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+
+.trip-cal-hint {
+    margin-top: 8px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    color: #6b7576;
+    font-size: 0.78rem;
+    transition: background-color .15s;
+}
+.trip-cal-hint.is-active { background: var(--odyss-secondary); color: var(--odyss-ink); }
+
+.trip-cal-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 0.75rem; }
+.trip-cal-legend:empty { display: none; }
+.trip-cal-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.trip-cal-legend-item i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid var(--odyss-ink); }
+
+.trip-cal-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 8px; padding-top: 8px;
+    border-top: 1px dashed var(--odyss-shade);
+    font-size: 0.82rem;
+}
+.trip-cal-link {
+    border: 0; background: none; padding: 2px 6px;
+    font-size: 0.78rem; font-weight: 600;
+    color: var(--odyss-ink); text-decoration: underline; text-underline-offset: 2px;
+}
+.trip-cal-link:hover { color: var(--odyss-primary-hover); }
+
+/* Tarjeta de destino con color identificativo (coincide con el calendario) */
+.destino-card { border-left: 5px solid var(--destino-color, var(--odyss-ink)) !important; }
+.destino-card .destino-orden-badge { background-color: var(--destino-color, var(--odyss-ink)) !important; color: var(--odyss-ink) !important; border: 1px solid var(--odyss-ink); }
+
+/* Botones redondos: círculo perfecto (mismo ancho y alto) con el icono centrado */
+.btn.rounded-circle {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+/* ===== Cabecera: menú, botones y hamburguesa ===== */
+
+/* Opciones del menú: al pasar el ratón, sombra blanca suave; la página actual, igual y en negrita */
+header .navbar .nav-link {
+    color: var(--odyss-ink) !important;
+    border-radius: 999px;
+    padding: .35rem .9rem !important;
+    font-weight: 500;
+    transition: background-color .15s, border-color .15s;
+}
+header .navbar .nav-link:hover,
+header .navbar .nav-link.active {
+    background-color: rgba(255, 255, 255, .35);
+}
+header .navbar .nav-link.active {
+    font-weight: 700;
+}
+
+/* Botón "Crear viaje" en azul (color info de la guía de estilo) */
+.btn-crear-viaje {
+    background-color: var(--odyss-info) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+    font-weight: 600;
+    transition: transform .12s ease, background-color .15s ease;
+}
+.btn-crear-viaje:hover,
+.btn-crear-viaje:focus-visible {
+    background-color: #3fb0ca !important;
+    color: var(--odyss-ink) !important;
+    transform: translateY(-1px);
+}
+
+/* Botón de perfil y "Crear viaje" cuando estamos en esa página */
+.btn-perfil.active,
+.btn-crear-viaje.active {
+    font-weight: 700;
+    box-shadow: 2px 2px 0 var(--odyss-ink) !important;
+}
+.btn-perfil.active {
+    background-color: var(--odyss-secondary) !important;
+}
+
+/* Cerrar sesión: blanco con texto rojo para que no se pierda sobre el naranja */
+.btn-cerrar-sesion {
+    background-color: var(--odyss-surface) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-danger) !important;
+    font-weight: 600;
+}
+.btn-cerrar-sesion:hover,
+.btn-cerrar-sesion:focus-visible {
+    background-color: var(--odyss-danger) !important;
+    color: #ffffff !important;
+}
+
+/* Botón hamburguesa: cuadrado redondeado blanco; el icono cambia a una X al abrir el menú */
+.navbar-toggler.toggler-odyss {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    line-height: 1;
+    background-color: var(--odyss-surface);
+    border: 1.5px solid var(--odyss-ink) !important;
+    border-radius: 12px;
+    color: var(--odyss-ink);
+    font-size: 1.6rem;
+    box-shadow: 2px 2px 0 rgba(26, 37, 38, .25);
+    transition: transform .12s ease;
+}
+/* En ordenador el menú se ve entero: sin hamburguesa */
+@media (min-width: 1200px) {
+    .navbar-expand-xl .navbar-toggler.toggler-odyss { display: none; }
+}
+.navbar-toggler.toggler-odyss:focus { box-shadow: 0 0 0 .2rem rgba(26, 37, 38, .25); }
+.navbar-toggler.toggler-odyss:active { transform: translateY(1px); }
+.toggler-odyss .icono-cerrar { display: none; font-size: 1.2rem; }
+.toggler-odyss[aria-expanded="true"] .icono-abrir { display: none; }
+.toggler-odyss[aria-expanded="true"] .icono-cerrar { display: inline; }
+
+
+/* =========================================================
+   ARMONIZACIÓN DE COLORES Y PULIDO VISUAL
+   (todo con la paleta de la guía: coral, amarillo, rojo, azul, tinta y crema)
+   ========================================================= */
+
+/* --- Texto --- */
+.text-muted,
+.text-body-secondary,
+.text-secondary { color: var(--odyss-muted) !important; }
+.text-primary { color: var(--odyss-primary-dark) !important; }
+.text-danger { color: var(--odyss-danger) !important; }
+.text-success, .text-info { color: var(--odyss-info-dark) !important; }
+.text-warning { color: #c98a00 !important; }
+.text-odyss-primary { color: var(--odyss-primary) !important; }
+.text-odyss-info { color: var(--odyss-info) !important; }
+.text-odyss-danger { color: var(--odyss-danger) !important; }
+::selection { background: var(--odyss-secondary); color: var(--odyss-ink); }
+
+/* Enlaces: tinta con subrayado coral al pasar el ratón */
+a { color: var(--odyss-ink); text-decoration-color: rgba(250, 133, 90, .6); text-underline-offset: 3px; }
+a:hover { color: var(--odyss-primary-dark); }
+
+/* --- Etiquetas (badges) con la paleta y texto oscuro legible --- */
+.badge { font-weight: 600; letter-spacing: .01em; }
+.badge.text-bg-primary { background-color: var(--odyss-primary) !important; color: var(--odyss-ink) !important; border: 1.5px solid var(--odyss-ink); }
+.badge.text-bg-secondary { background-color: var(--odyss-secondary) !important; color: var(--odyss-ink) !important; border: 1.5px solid var(--odyss-ink); }
+.badge.text-bg-warning { background-color: var(--odyss-secondary) !important; color: var(--odyss-ink) !important; border: 1.5px solid var(--odyss-ink); }
+.badge.text-bg-success,
+.badge.text-bg-info { background-color: var(--odyss-info) !important; color: var(--odyss-ink) !important; border: 1.5px solid var(--odyss-ink); }
+.badge.text-bg-danger { background-color: var(--odyss-danger) !important; color: #fff !important; border: 1.5px solid var(--odyss-ink); }
+.bg-dark { background-color: var(--odyss-ink) !important; }
+.bg-primary { background-color: var(--odyss-primary) !important; }
+.bg-warning { background-color: var(--odyss-secondary) !important; }
+.bg-success, .bg-info { background-color: var(--odyss-info) !important; }
+
+/* --- Botones que faltaban en la paleta --- */
+.btn-secondary,
+.btn-warning {
+    background-color: var(--odyss-secondary) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+    font-weight: 600;
+}
+.btn-secondary:hover,
+.btn-warning:hover { background-color: #ffd273 !important; }
+.btn-success,
+.btn-info {
+    background-color: var(--odyss-info) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+    font-weight: 600;
+}
+.btn-success:hover,
+.btn-info:hover { background-color: #3fb0ca !important; }
+.btn-outline-primary {
+    background-color: var(--odyss-surface) !important;
+    border: 1.5px solid var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+}
+.btn-outline-primary:hover { background-color: var(--odyss-primary-soft) !important; }
+.btn-outline-danger {
+    background-color: var(--odyss-surface) !important;
+    border: 1.5px solid var(--odyss-danger) !important;
+    color: var(--odyss-danger) !important;
+}
+.btn-dark:hover { color: var(--odyss-ink) !important; }
+.btn-link { color: var(--odyss-ink); }
+.btn-link:hover { color: var(--odyss-primary-dark); }
+.btn:focus-visible { box-shadow: 0 0 0 .2rem rgba(250, 133, 90, .35) !important; }
+.btn:disabled, .btn.disabled { opacity: .55; }
+
+/* --- Avisos (alerts): fondo suave de la paleta y borde tinta --- */
+.alert {
+    border: 1.5px solid var(--odyss-ink) !important;
+    border-radius: 12px;
+    color: var(--odyss-ink);
+    box-shadow: 2px 2px 0 rgba(26, 37, 38, .08);
+}
+.alert-success, .alert-info { background-color: var(--odyss-info-soft) !important; }
+.alert-warning { background-color: var(--odyss-secondary-soft) !important; }
+.alert-danger { background-color: var(--odyss-danger-soft) !important; border-color: var(--odyss-danger) !important; }
+.alert-light { background-color: var(--odyss-surface-2) !important; }
+
+/* --- Casillas, interruptores y radios en coral --- */
+.form-check-input {
+    border: 1.5px solid var(--odyss-ink);
+    accent-color: var(--odyss-primary);
+}
+.form-check-input:checked {
+    background-color: var(--odyss-primary);
+    border-color: var(--odyss-ink);
+}
+.form-check-input:focus { border-color: var(--odyss-primary); box-shadow: 0 0 0 .2rem rgba(250, 133, 90, .25); }
+.form-switch .form-check-input:focus { --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fa855a'/%3e%3c/svg%3e"); }
+input[type="range"] { accent-color: var(--odyss-primary); }
+.form-label { font-weight: 600; }
+.form-control::placeholder { color: #8b9495; }
+.form-control, .form-select { background-color: var(--odyss-surface); }
+
+/* --- Desplegables, modales, listas --- */
+.dropdown-menu {
+    border: 1.5px solid var(--odyss-ink);
+    border-radius: 12px;
+    box-shadow: var(--odyss-shadow);
+    padding: .35rem;
+}
+.dropdown-item { border-radius: 8px; color: var(--odyss-ink); }
+.dropdown-item:hover, .dropdown-item:focus { background-color: var(--odyss-bg); color: var(--odyss-ink); }
+.dropdown-item:active, .dropdown-item.active { background-color: var(--odyss-primary); color: var(--odyss-ink); }
+
+.modal-content {
+    border: 1.5px solid var(--odyss-ink);
+    border-radius: 16px;
+    box-shadow: 6px 6px 0 rgba(26, 37, 38, .18);
+}
+.modal-backdrop.show { opacity: .45; }
+
+.list-group-item { border-color: var(--odyss-line); background-color: transparent; color: var(--odyss-ink); }
+.list-group-item-action:hover { background-color: var(--odyss-bg); }
+.card .list-group-item { background-color: transparent; }
+
+hr { border-color: var(--odyss-ink); opacity: .15; }
+.border-bottom, .border-top { border-color: var(--odyss-line) !important; }
+
+/* --- Tarjetas: un poco más de vida al pasar el ratón en las que son enlaces --- */
+a.card,
+.card-link-hover,
+.card:has(> a.stretched-link),
+.card:has(.stretched-link) {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+a.card:hover,
+.card-link-hover:hover,
+.card:has(.stretched-link):hover {
+    transform: translateY(-3px);
+    box-shadow: var(--odyss-shadow-hover) !important;
+}
+.card img.card-img-top { border-bottom: 1.5px solid var(--odyss-ink); }
+
+/* Imágenes de las tarjetas: un pequeño zoom al pasar el ratón */
+.card .ratio img,
+.card img.card-img-top { transition: transform .35s ease; }
+.card:hover .ratio img,
+.card:hover img.card-img-top { transform: scale(1.03); }
+.card .ratio { overflow: hidden; }
+
+/* Títulos de página con un subrayado de color de la guía */
+main h1.h2, main h1.h3, main > h1, main > div > h1 { letter-spacing: -.01em; }
+
+/* --- Estado vacío reutilizable --- */
+.empty-state {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    border: 1.5px dashed var(--odyss-line);
+    border-radius: 12px;
+    color: var(--odyss-muted);
+    background: var(--odyss-surface-2);
+}
+.empty-state > i { display: block; font-size: 2rem; color: var(--odyss-primary); margin-bottom: .25rem; }
+
+/* --- Estadísticas (CU-19): tarjetas con acento de color --- */
+.stat-card { position: relative; }
+.stat-card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+    background: var(--stat-color, var(--odyss-primary));
+}
+.stat-card--coral { --stat-color: var(--odyss-primary); }
+.stat-card--sky { --stat-color: var(--odyss-info); }
+.stat-card--sun { --stat-color: var(--odyss-secondary); }
+.stat-card--red { --stat-color: var(--odyss-danger); }
+.stat-label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--odyss-muted); }
+.stat-icon {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--stat-color, var(--odyss-primary));
+    border: 1.5px solid var(--odyss-ink);
+    font-size: 1.1rem;
+}
+
+/* --- Passport Recap (CU-20): tarjeta tipo "pasaporte" --- */
+.passport-recap { overflow: hidden; }
+.passport-recap__head {
+    position: relative;
+    padding: 1.5rem 1.5rem 1.25rem;
+    background: var(--odyss-gradient);
+    border-bottom: 1.5px solid var(--odyss-ink);
+    color: var(--odyss-ink);
+}
+.passport-recap__head .btn-close { position: absolute; top: 1rem; right: 1rem; background-color: #fff; border-radius: 50%; padding: .5rem; opacity: .9; }
+.passport-recap__kicker { display: inline-block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; background: #fff; border: 1.5px solid var(--odyss-ink); border-radius: 999px; padding: .15rem .6rem; margin-bottom: .5rem; }
+.passport-recap__stat {
+    display: flex; flex-direction: column; align-items: center; gap: .1rem;
+    padding: .9rem .5rem;
+    border: 1.5px solid var(--odyss-ink);
+    border-radius: 14px;
+    background: var(--odyss-surface-2);
+}
+.passport-recap__stat i { font-size: 1.2rem; color: var(--odyss-primary); }
+.passport-recap__stat strong { font-size: 1.8rem; line-height: 1.1; }
+.passport-recap__stat span { font-size: .8rem; color: var(--odyss-muted); }
+.passport-recap__star {
+    display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+    padding: .75rem 1rem; border-radius: 12px;
+    background: var(--odyss-secondary); border: 1.5px solid var(--odyss-ink);
+}
+.passport-recap__stamp {
+    display: inline-block; padding: .2rem .7rem;
+    border: 2px dashed var(--odyss-danger); border-radius: 8px;
+    color: var(--odyss-danger); font-weight: 700; font-size: .8rem; text-transform: uppercase;
+    transform: rotate(-3deg);
+}
+.passport-recap__stamp:nth-child(even) { transform: rotate(2deg); border-color: var(--odyss-info-dark); color: var(--odyss-info-dark); }
+
+/* --- Mapa interactivo (RF-11 / CU-18) --- */
+.destination-map-canvas {
+    height: 480px;
+    min-height: 300px;
+    background: var(--odyss-info-soft) !important;   /* "mar" azul muy claro */
+    border: 1.5px solid var(--odyss-ink) !important;
+}
+@media (max-width: 575.98px) {
+    .destination-map-canvas { height: 320px; }
+}
+.leaflet-container { font-family: var(--bs-body-font-family); }
+.leaflet-bar a { color: var(--odyss-ink) !important; }
+.leaflet-popup-content-wrapper { border: 1.5px solid var(--odyss-ink); border-radius: 12px; box-shadow: var(--odyss-shadow); }
+.leaflet-tooltip { border: 1.5px solid var(--odyss-ink); border-radius: 8px; font-weight: 600; }
+.map-popup strong { font-size: .95rem; }
+.map-popup-sub { color: var(--odyss-muted); font-size: .8rem; }
+.map-popup ul { list-style: none; padding: 0; margin: .5rem 0 0; }
+.map-popup li { padding: .3rem 0; border-top: 1px solid var(--odyss-line); }
+.map-popup li a { font-weight: 600; display: block; color: var(--odyss-ink); }
+.map-popup li small { color: var(--odyss-muted); }
+.map-legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.map-legend-swatch { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--odyss-ink); display: inline-block; }
+.map-legend-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--odyss-ink); background: var(--odyss-primary); display: inline-block; }
+.map-mini-stat { border: 1.5px solid var(--odyss-ink); border-radius: 12px; padding: .5rem; background: var(--odyss-surface-2); display: flex; flex-direction: column; }
+.map-mini-stat strong { font-size: 1.5rem; line-height: 1.1; }
+.map-mini-stat span { font-size: .78rem; color: var(--odyss-muted); }
+.map-country-list li + li { border-top: 1px solid var(--odyss-line); }
+
+/* --- Contactos con alias (RF-09) --- */
+.alias-chip {
+    display: inline-block;
+    padding: .05rem .55rem;
+    border-radius: 999px;
+    background: var(--odyss-secondary);
+    border: 1.5px solid var(--odyss-ink);
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--odyss-ink);
+    white-space: nowrap;
+}
+.contacto-alias-input { width: 100%; }
+@media (min-width: 576px) { .contacto-alias-input { width: auto; max-width: 240px; } }
+.min-w-0 { min-width: 0; }
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+/* Menú desplegado en móvil/tablet: tarjeta blanca bajo la barra, botones a lo ancho */
+@media (max-width: 1199.98px) {
+    header .navbar-collapse {
+        margin-top: .75rem;
+        padding: .75rem;
+        background: var(--odyss-surface);
+        border: 1.5px solid var(--odyss-ink);
+        border-radius: 16px;
+        box-shadow: var(--odyss-shadow);
+    }
+    header .navbar .nav-link { padding: .55rem .9rem !important; }
+    header .navbar .nav-link:hover,
+    header .navbar .nav-link.active { background-color: var(--odyss-bg); }
+    header .navbar-collapse form[role="search"] .input-group { width: 100%; }
+}
+
+/* Escritorio: las opciones del menú en una línea (icono + texto) */
+@media (min-width: 1200px) {
+    header .navbar .nav-link,
+    header .navbar .btn { white-space: nowrap; }
+}
+
+/* Móvil: menos relleno en tarjetas y títulos algo más pequeños */
+@media (max-width: 575.98px) {
+    main.container { padding-left: 1rem; padding-right: 1rem; }
+    h1, .h1 { font-size: 1.6rem; }
+    h2, .h2 { font-size: 1.3rem; }
+    .card.p-4, .card .card-body.p-4 { padding: 1rem !important; }
+    .display-6 { font-size: 2rem; }
+    .modal-dialog { margin: .75rem; }
+    .btn-lg { font-size: 1rem; }
+    /* tablas anchas: que se puedan desplazar en horizontal */
+    .table { display: block; overflow-x: auto; white-space: nowrap; }
+}
+
+
+/* Respeta a quien prefiere menos movimiento */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* --- Portada de bienvenida en Inicio --- */
+.home-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding: 2.5rem;
+    border: 1.5px solid var(--odyss-ink);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 92% 20%, rgba(97, 196, 219, .55) 0, rgba(97, 196, 219, 0) 38%),
+        linear-gradient(120deg, #fff 0%, #fff 40%, var(--odyss-secondary-soft) 70%, var(--odyss-primary-soft) 100%);
+    box-shadow: 5px 5px 0 rgba(26, 37, 38, .14);
+    overflow: hidden;
+}
+.home-hero::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+    background: var(--odyss-gradient);
+}
+.home-hero__text { flex: 1 1 auto; max-width: 640px; }
+.home-hero__kicker {
+    display: inline-block; margin-bottom: .75rem;
+    padding: .2rem .75rem; border-radius: 999px;
+    background: var(--odyss-secondary); border: 1.5px solid var(--odyss-ink);
+    font-size: .8rem; font-weight: 700;
+}
+.home-hero__title { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.1; margin-bottom: .75rem; }
+.home-hero__lead { font-size: 1.05rem; color: var(--odyss-muted); }
+.home-hero__art {
+    flex: 0 0 auto; width: 180px; height: 180px; margin-left: auto;
+    align-items: center; justify-content: center;
+    border-radius: 50%; background: #fff; border: 1.5px solid var(--odyss-ink);
+    box-shadow: 4px 4px 0 rgba(26, 37, 38, .14);
+}
+.home-hero__art img { width: 72%; height: auto; }
+@media (max-width: 575.98px) {
+    .home-hero { padding: 1.5rem 1.25rem 1.75rem; border-radius: 16px; }
+    .home-hero__lead { font-size: .95rem; }
+}
+
+/* Títulos de sección */
+.section-title { display: flex; align-items: center; }
+
+/* Portada de las tarjetas de viaje: más baja en móvil (2 columnas) */
+.tarjeta-viaje-portada { height: 170px; border-bottom: 1.5px solid var(--odyss-ink); }
+@media (max-width: 575.98px) {
+    .tarjeta-viaje-portada { height: 110px; }
+    .tarjeta-viaje-portada + .card-body { padding: .6rem !important; }
+    .tarjeta-viaje-portada + .card-body .card-title { font-size: .85rem; }
+}
+
+/* Opciones tipo botón (radio/checkbox con .btn-check): la elegida en coral, no en negro */
+.btn-check:checked + .btn-outline-dark,
+.btn-check:checked + .btn-outline-secondary,
+.btn-check:checked + .btn-outline-primary,
+.btn-check:checked + .btn {
+    background-color: var(--odyss-primary) !important;
+    border-color: var(--odyss-ink) !important;
+    color: var(--odyss-ink) !important;
+    box-shadow: 2px 2px 0 var(--odyss-ink);
+}
+.btn-check:focus-visible + .btn { box-shadow: 0 0 0 .2rem rgba(250, 133, 90, .35) !important; }
+.btn-check:checked + .btn i { color: var(--odyss-ink) !important; }
+
+/* Toast / Snackbar de la guía: borde azul (énfasis 2) y esquinas redondeadas */
+.odyss-toast {
+    background: var(--odyss-surface);
+    border: 1.5px solid var(--odyss-info);
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(26, 37, 38, .15);
+    color: var(--odyss-ink);
+    min-width: min(360px, 90vw);
+}
+
+/* Escritorio mediano (1200–1399 px): menú más compacto para que quepa el buscador */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    header .navbar .nav-link { padding: .35rem .65rem !important; }
+    header .navbar .nav-link > i { display: none; }
+}
+@media (min-width: 1200px) {
+    header form[role="search"] .form-control { min-width: 150px; }
+}

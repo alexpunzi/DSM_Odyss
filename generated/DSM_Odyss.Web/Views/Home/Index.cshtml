@@ -1,0 +1,116 @@
+@model DSM_Odyss.Web.ViewModels.HomeIndexViewModel
+
+@{
+    ViewData["Title"] = "Página Inicial - Odyss";
+}
+
+
+<!-- Quitamos max-width: 600px para que ocupe todo el ancho del container de escritorio -->
+<div class="py-2">
+
+    @{
+        ViewData["TopBarActiva"] = "inicio";
+        ViewData["BusquedaViajes"] = Model?.Busqueda;
+    }
+    <partial name="_TopBar" />
+
+    @* En el móvil el buscador del menú queda escondido tras la hamburguesa: aquí está siempre a mano *@
+    <form asp-controller="Home" asp-action="Index" method="get" class="d-xl-none mb-4" role="search">
+        <div class="input-group">
+            <span class="input-group-text bg-white border-end-0 rounded-start-pill">
+                <i class="bi bi-search"></i>
+            </span>
+            <input type="text" name="q" value="@Model?.Busqueda"
+                   class="form-control border-start-0 bg-white"
+                   placeholder="Buscar viajes..." aria-label="Buscar viajes" />
+            <button class="btn btn-primary rounded-end-pill px-3" type="submit" title="Buscar">
+                <i class="bi bi-arrow-right"></i>
+            </button>
+        </div>
+    </form>
+
+    @* Portada de bienvenida (solo si no se está buscando): presenta Odyss con los colores de la guía *@
+    @if (string.IsNullOrWhiteSpace(Model?.Busqueda))
+    {
+        <section class="home-hero mb-5" aria-labelledby="home-hero-title">
+            <div class="home-hero__text">
+                <span class="home-hero__kicker"><i class="bi bi-compass me-1"></i>Tu asistente personal de viajes</span>
+                <h1 id="home-hero-title" class="home-hero__title">Planifica, viaja y recuerda.</h1>
+                <p class="home-hero__lead mb-4">Crea itinerarios con fechas, actividades y ubicaciones, organiza tus fotos por carpetas y mira cómo se colorea tu mapa con cada destino.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-controller="Viaje" asp-action="Create" class="btn btn-primary rounded-pill px-4"><i class="bi bi-plus-lg me-1"></i>Crear viaje</a>
+                        <a asp-controller="Destino" asp-action="Index" class="btn btn-outline-dark rounded-pill px-4"><i class="bi bi-map me-1"></i>Ver mi mapa</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Cliente" asp-action="Register" class="btn btn-primary rounded-pill px-4"><i class="bi bi-person-plus me-1"></i>Crear cuenta</a>
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-dark rounded-pill px-4">Iniciar sesión</a>
+                    }
+                </div>
+            </div>
+            <div class="home-hero__art d-none d-md-flex" aria-hidden="true">
+                <img src="~/img/odyss-logo.png" alt="" />
+            </div>
+        </section>
+    }
+
+    <!-- 3. SECCIÓN: VIAJES POPULARES -->
+    <div class="mb-5">
+        <h2 class="h4 fw-bold mb-3 section-title"><i class="bi bi-fire me-2 text-odyss-primary"></i>Viajes populares</h2>
+        @if (Model?.ViajesPopulares != null && Model.ViajesPopulares.Any())
+        {
+            <!-- Cuadrícula: 2 columnas en móvil, 3 en tablet, 4 en ordenador -->
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4">
+                @foreach (var viaje in Model.ViajesPopulares)
+                {
+                    <partial name="_TarjetaViaje" model="viaje" />
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small mb-0">No hay viajes disponibles en la base de datos todavía.</p>
+        }
+    </div>
+
+    <!-- 4. SECCIÓN: TOP 10 DESTINOS POPULARES -->
+    <div class="mb-4">
+        <h2 class="h4 fw-bold mb-3 section-title"><i class="bi bi-trophy me-2 text-odyss-primary"></i>Top 10 destinos populares</h2>
+        @if (Model?.TopDestinosPopulares != null && Model.TopDestinosPopulares.Any())
+        {
+            <!-- Cuadrícula de 2 columnas en ordenador en lugar de una lista infinita hacia abajo -->
+            <div class="row row-cols-1 row-cols-md-2 g-3">
+                @foreach (var destino in Model.TopDestinosPopulares)
+                {
+                    <div class="col">
+                        <div class="card h-100 border rounded-3 p-3 shadow-sm position-relative">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="bg-light border rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 52px; height: 52px;">
+                                    <i class="bi bi-geo-alt fs-4 text-primary"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="fw-bold mb-0">@destino.Nombre</h6>
+                                    @if (!string.IsNullOrWhiteSpace(destino.Detalles))
+                                    {
+                                        <small class="text-muted d-block">@destino.Detalles</small>
+                                    }
+                                    <span class="badge rounded-pill text-bg-light mt-1">@destino.TotalViajeros @(destino.TotalViajeros == 1 ? "viaje" : "viajes")</span>
+                                </div>
+                                <i class="bi bi-chevron-right text-muted me-2"></i>
+                                @* Toda la tarjeta lleva a los viajes que pasan por este destino *@
+                                <a asp-controller="Home" asp-action="Destino" asp-route-id="@destino.Id" class="stretched-link" aria-label="Ver viajes a @destino.Nombre"></a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small mb-0">No hay destinos registrados en la base de datos todavía.</p>
+        }
+    </div>
+
+</div>

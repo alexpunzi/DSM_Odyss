@@ -1,0 +1,242 @@
+@model DSM_Odyss.Web.ViewModels.EstadisticasViewModel
+
+@{
+    ViewData["Title"] = "Mis estadísticas";
+    var anyoActual = Model.Anyo ?? DateTime.Now.Year;
+}
+
+<div class="py-2">
+
+    @* Cabecera de perfil en ancho completo *@
+    <div class="mb-4">
+        @await Component.InvokeAsync("PerfilCabecera", new { pestana = "estadisticas" })
+    </div>
+
+    @* Barra superior: selector de año, recalcular y botón Passport Recap *@
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">Estadísticas de viaje</h1>
+            <p class="text-muted mb-0">Resumen de actividad y destinos explorados por <strong>@Model.NombreUsuario</strong></p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
+                <label for="anyoSelect" class="form-label mb-0 small fw-semibold">Año:</label>
+                <select id="anyoSelect" name="anyo" class="form-select form-select-sm rounded-pill px-3" style="width: 110px;" onchange="this.form.submit()">
+                    @foreach (var y in Model.AnyosDisponibles)
+                    {
+                        <option value="@y" selected="@(Model.Anyo == y)">@y</option>
+                    }
+                </select>
+            </form>
+
+            @* customTransaction recalcularEstadisticas *@
+            <form asp-action="RecalcularEstadisticas" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="p_oid" value="@Model.Id" />
+                <button type="submit" class="btn btn-outline-dark btn-sm rounded-pill px-3" title="Vuelve a calcular las estadísticas con tus viajes actuales">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Recalcular
+                </button>
+            </form>
+
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#passportRecapModal">
+                <i class="bi bi-passport me-1"></i>Passport Recap @anyoActual
+            </button>
+        </div>
+    </div>
+
+    @if (TempData["EstadisticasMensaje"] is string mensajeEstadisticas)
+    {
+        <div class="alert alert-success py-2 small mb-4" role="status">
+            <i class="bi bi-check-circle me-1"></i>@mensajeEstadisticas
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.MensajePassportRecap))
+    {
+        <div class="alert alert-info alert-dismissible fade show mb-4" role="alert">
+            <strong><i class="bi bi-stars me-1"></i>Passport Recap generado:</strong> @Model.MensajePassportRecap
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    @* Tarjetas principales de métricas (4 en escritorio, 2 en tablet, 1 en móvil) *@
+    <div class="row g-3 g-lg-4 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card stat-card--coral p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="stat-label">Países visitados</span>
+                    <span class="stat-icon"><i class="bi bi-globe-americas"></i></span>
+                </div>
+                <div class="display-6 fw-bold mb-1">@(Model.PaisesVisitados ?? 0)</div>
+                <div class="small text-muted">@Model.TotalViajes @(Model.TotalViajes == 1 ? "viaje registrado" : "viajes registrados")</div>
+            </div>
+        </div>
+
+        @* NUEVO: kilómetros recorridos (CU-19 / CU-20) *@
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card stat-card--sky p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="stat-label">Kilómetros recorridos</span>
+                    <span class="stat-icon"><i class="bi bi-signpost-split"></i></span>
+                </div>
+                <div class="display-6 fw-bold mb-1">@Model.KilometrosRecorridos.ToString("N0") <span class="fs-5 fw-semibold">km</span></div>
+                <div class="small text-muted">Entre las paradas de tus viajes de @anyoActual</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card stat-card--sun p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="stat-label">Recuerdos subidos</span>
+                    <span class="stat-icon"><i class="bi bi-images"></i></span>
+                </div>
+                <div class="display-6 fw-bold mb-1">@(Model.FotosSubidas ?? Model.ArchivosAlmacenados)</div>
+                <div class="small text-muted">@Model.ArchivosAlmacenados @(Model.ArchivosAlmacenados == 1 ? "archivo multimedia" : "archivos multimedia")</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card stat-card--red p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="stat-label">Destino estrella</span>
+                    <span class="stat-icon"><i class="bi bi-star-fill"></i></span>
+                </div>
+                <div class="h3 fw-bold mb-1 text-truncate">
+                    @(string.IsNullOrWhiteSpace(Model.DestinoMasVisitado) ? "Sin datos" : Model.DestinoMasVisitado)
+                </div>
+                <div class="small text-muted">Lugar más repetido en @anyoActual</div>
+            </div>
+        </div>
+    </div>
+
+    @* Segunda fila en 2 columnas: Top destinos y Países desbloqueados *@
+    <div class="row g-4 align-items-start">
+        <div class="col-12 col-lg-5">
+            <div class="card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-trophy me-2 text-odyss-primary"></i>Destinos más visitados</h2>
+
+                <div class="p-3 bg-light mb-3 d-flex align-items-center justify-content-between">
+                    <span class="small text-muted">Destino destacado</span>
+                    <span class="fw-bold small">@(string.IsNullOrWhiteSpace(Model.DestinoMasVisitado) ? "Aún sin datos" : Model.DestinoMasVisitado)</span>
+                </div>
+
+                @if (Model.TopDestinos.Any())
+                {
+                    <ol class="list-group list-group-numbered list-group-flush">
+                        @foreach (var destino in Model.TopDestinos)
+                        {
+                            <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center bg-transparent">
+                                <span class="fw-semibold">@destino</span>
+                            </li>
+                        }
+                    </ol>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">No hay paradas de destino registradas para este año.</p>
+                }
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+            <div class="card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-map me-2 text-odyss-primary"></i>Países desbloqueados en tu mapa</h2>
+                    <span class="badge rounded-pill px-3 py-1" style="background-color: var(--odyss-ink); color: var(--odyss-bg);">
+                        @Model.PaisesColoreados.Count @(Model.PaisesColoreados.Count == 1 ? "país" : "países")
+                    </span>
+                </div>
+
+                @if (Model.PaisesColoreados.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var pais in Model.PaisesColoreados)
+                        {
+                            <span class="badge rounded-pill text-bg-light px-3 py-2 fs-6 fw-normal">
+                                <i class="bi bi-geo-alt-fill me-1 text-odyss-primary"></i>@pais
+                            </span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 bg-light text-center">
+                        <p class="small text-muted mb-0">Aún no has desbloqueado países. Añade destinos a tus viajes para colorear tu mapa.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Modal Passport Recap (M13) — presentado como un "pasaporte" visual (CU-20) *@
+<div class="modal fade" id="passportRecapModal" tabindex="-1" aria-labelledby="passportRecapModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content passport-recap">
+            <div class="passport-recap__head">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <span class="passport-recap__kicker">Odyss · Travel Wrapped</span>
+                <h2 class="modal-title fw-bold mb-0" id="passportRecapModalLabel">
+                    <i class="bi bi-passport me-2"></i>Passport Recap @anyoActual
+                </h2>
+                <p class="mb-0 small">El año de viajes de <strong>@Model.NombreUsuario</strong></p>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3 text-center">
+                    <div class="col-6">
+                        <div class="passport-recap__stat">
+                            <i class="bi bi-airplane"></i>
+                            <strong>@Model.TotalViajes</strong>
+                            <span>@(Model.TotalViajes == 1 ? "viaje" : "viajes")</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="passport-recap__stat">
+                            <i class="bi bi-globe-americas"></i>
+                            <strong>@(Model.PaisesVisitados ?? 0)</strong>
+                            <span>países</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="passport-recap__stat">
+                            <i class="bi bi-signpost-split"></i>
+                            <strong>@Model.KilometrosRecorridos.ToString("N0")</strong>
+                            <span>kilómetros</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="passport-recap__stat">
+                            <i class="bi bi-camera"></i>
+                            <strong>@(Model.FotosSubidas ?? Model.ArchivosAlmacenados)</strong>
+                            <span>fotos y vídeos</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="passport-recap__star mt-3">
+                    <span class="small text-uppercase fw-bold">Destino estrella</span>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.DestinoMasVisitado) ? "-" : Model.DestinoMasVisitado)</strong>
+                </div>
+
+                @if (Model.PaisesColoreados.Any())
+                {
+                    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                        @foreach (var pais in Model.PaisesColoreados)
+                        {
+                            <span class="passport-recap__stamp">@pais</span>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <form asp-action="PassportRecap" method="post" class="w-100 d-flex justify-content-end gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="anyo" value="@anyoActual" />
+                    <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">Guardar Recap</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

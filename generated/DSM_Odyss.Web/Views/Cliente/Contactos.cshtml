@@ -1,0 +1,127 @@
+@model DSM_Odyss.Web.ViewModels.ContactosViewModel
+@* RF-09: Asignación de alias por usuario (Novio, Papá, Abuela, Prima...). *@
+@{
+    ViewData["Title"] = "Mis contactos";
+    var idsContactos = Model.Contactos.Select(c => c.ContactoId).ToHashSet();
+    var sugerencias = new[] { "Mamá", "Papá", "Novio/a", "Abuela", "Prima", "Compañero de viaje" };
+}
+
+<div class="py-2">
+    @await Component.InvokeAsync("PerfilCabecera", new { pestana = (string?)null })
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-person-heart me-2 text-odyss-primary"></i>Mis contactos</h1>
+            <p class="text-muted small mb-0">Ponle un alias a tu familia y compañeros de viaje para reconocerlos al compartir itinerarios y álbumes.</p>
+        </div>
+    </div>
+
+    @if (TempData["ContactosMsg"] is string ok)
+    {
+        <div class="alert alert-success py-2 small" role="status"><i class="bi bi-check-circle me-1"></i>@ok</div>
+    }
+    @if (TempData["ContactosError"] is string error)
+    {
+        <div class="alert alert-danger py-2 small" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>@error</div>
+    }
+
+    <div class="row g-4 align-items-start">
+        @* Buscar personas y añadirlas con alias *@
+        <div class="col-12 col-lg-6">
+            <section class="card p-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-plus me-2 text-odyss-primary"></i>Añadir contacto</h2>
+                <form asp-action="Contactos" method="get" class="mb-3" role="search">
+                    <label for="buscarContacto" class="form-label visually-hidden">Buscar usuarios</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input id="buscarContacto" name="q" value="@Model.Busqueda" class="form-control" placeholder="Buscar por usuario o nombre" minlength="2" />
+                        <button class="btn btn-outline-secondary" type="submit">Buscar</button>
+                    </div>
+                </form>
+
+                <datalist id="aliasSugeridos">
+                    @foreach (var s in sugerencias) { <option value="@s"></option> }
+                </datalist>
+
+                @if (Model.Resultados.Count > 0)
+                {
+                    <div class="list-group">
+                        @foreach (var usuario in Model.Resultados)
+                        {
+                            <form asp-action="GuardarContacto" method="post" class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="contactoId" value="@usuario.Id" />
+                                <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(usuario.Id, usuario.FotoPerfil, 32, usuario.Usuario)" />
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="fw-semibold text-truncate"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(usuario.Id, usuario.Usuario)" /></div>
+                                    <div class="small text-muted text-truncate">@usuario.NombreCompleto</div>
+                                </div>
+                                <div class="input-group input-group-sm contacto-alias-input">
+                                    <input name="alias" class="form-control" list="aliasSugeridos" required maxlength="40"
+                                           placeholder="Alias (ej. Mamá)" aria-label="Alias para @usuario.Usuario"
+                                           value="@(idsContactos.Contains(usuario.Id) ? Model.Contactos.First(c => c.ContactoId == usuario.Id).Alias : "")" />
+                                    <button type="submit" class="btn btn-primary">Guardar</button>
+                                </div>
+                            </form>
+                        }
+                    </div>
+                }
+                else if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+                {
+                    <p class="small text-muted mb-0">No se encontraron usuarios para esa búsqueda. Prueba con otro nombre.</p>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">Escribe al menos 2 letras del usuario o del nombre de la persona.</p>
+                }
+            </section>
+        </div>
+
+        @* Lista de contactos con su alias *@
+        <div class="col-12 col-lg-6">
+            <section class="card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-people me-2 text-odyss-primary"></i>Tus contactos</h2>
+                    <span class="badge rounded-pill text-bg-light">@Model.Contactos.Count</span>
+                </div>
+
+                @if (Model.Contactos.Count == 0)
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-person-heart"></i>
+                        <p class="mb-0 small">Aún no tienes contactos. Busca a alguien y ponle un alias.</p>
+                    </div>
+                }
+                else
+                {
+                    <ul class="list-group">
+                        @foreach (var c in Model.Contactos)
+                        {
+                            <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                                <partial name="_Avatar" model="new DSM_Odyss.Web.ViewModels.AvatarViewModel(c.ContactoId, c.FotoPerfil, 32, c.Usuario)" />
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="alias-chip">@c.Alias</span>
+                                        <span class="small text-truncate"><partial name="_EnlacePerfil" model="new DSM_Odyss.Web.ViewModels.EnlacePerfilViewModel(c.ContactoId, c.Usuario)" /></span>
+                                    </div>
+                                    <div class="small text-muted text-truncate">@c.NombreCompleto</div>
+                                </div>
+                                <form asp-action="GuardarContacto" method="post" class="input-group input-group-sm contacto-alias-input">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="contactoId" value="@c.ContactoId" />
+                                    <input name="alias" class="form-control" list="aliasSugeridos" required maxlength="40" value="@c.Alias" aria-label="Cambiar alias de @c.Usuario" />
+                                    <button type="submit" class="btn btn-outline-secondary" title="Guardar alias"><i class="bi bi-check-lg"></i></button>
+                                </form>
+                                <form asp-action="QuitarContacto" method="post" onsubmit="return confirm('¿Quitar a @c.Alias de tus contactos?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="relacionId" value="@c.RelacionId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Quitar contacto"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+    </div>
+</div>
